@@ -10,7 +10,7 @@ export const VAPID_PUBLIC_KEY =
 export const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
 
 export const VAPID_SUBJECT =
-  process.env.VAPID_SUBJECT || 'mailto:admin@smwr.org';
+  process.env.VAPID_SUBJECT || 'mailto:practice@pranayamatimes.org';
 
 export const isVapidConfigured = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 

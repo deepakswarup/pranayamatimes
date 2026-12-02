@@ -1,16 +1,28 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { redis, isUpstashConfigured } from "@/lib/push/config";
+import { checkRateLimit, getClientIp } from "@/lib/security/apiGuard";
 
 // Standard RFC 5322 compliant email regex
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+const MAX_EMAIL_LENGTH = 254;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(`newsletter:${ip}`, 10, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many attempts. Please wait a minute and try again." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
     const { email } = body || {};
 
-    if (!email || typeof email !== "string") {
+    if (!email || typeof email !== "string" || email.trim().length > MAX_EMAIL_LENGTH) {
       return NextResponse.json(
-        { success: false, error: "Email address is required." },
+        { success: false, error: "Please provide a valid email address." },
         { status: 400 }
       );
     }
@@ -24,15 +36,29 @@ export async function POST(request: Request) {
       );
     }
 
-    // In this deployment phase, no external commercial mailing service (e.g. Mailchimp/SendGrid)
-    // is configured in environment variables. We transparently acknowledge registration for the
-    // preview circle without silently failing or falsely claiming an external sync occurred.
+    if (isUpstashConfigured) {
+      await redis.set(`newsletter:${cleanEmail}`, {
+        email: cleanEmail,
+        subscribedAt: Date.now(),
+      });
+      return NextResponse.json(
+        {
+          success: true,
+          previewMode: false,
+          message:
+            "Thank you. Your email has been registered for our upcoming Pranayama Times Dispatch.",
+        },
+        { status: 200 }
+      );
+    }
+
+    // No external mail provider / Upstash Redis configured yet
     return NextResponse.json(
       {
         success: true,
         previewMode: true,
         message:
-          "Thank you. Your email has been registered for our upcoming Still Mountain Dispatch preview circle.",
+          "Thank you. Your email has been registered for our upcoming Pranayama Times Dispatch preview circle.",
       },
       { status: 200 }
     );

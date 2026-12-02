@@ -25,7 +25,7 @@ export const RetreatCard: React.FC<Props> = ({ retreat }) => {
         {/* Top Badges */}
         <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
           <span className="bg-[#FAF7F2]/90 backdrop-blur-xs text-[#263F35] border border-[#D6C6A5] px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wider">
-            {retreat.category}
+            {retreat.categoryLabel || retreat.category}
           </span>
           <span className="bg-[#1A2D25]/80 backdrop-blur-xs text-[#FAF7F2] px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5">
             <Users className="w-3 h-3 text-[#D6C6A5]" />
@@ -36,7 +36,10 @@ export const RetreatCard: React.FC<Props> = ({ retreat }) => {
         {/* Bottom Image Overlay text */}
         <div className="absolute bottom-4 left-4 right-4 text-white">
           <span className="text-xs text-[#D6C6A5] font-medium block">{retreat.duration}</span>
-          <h3 className="font-serif font-bold text-xl leading-snug drop-shadow-xs">
+          <h3
+            className="font-serif font-bold text-xl leading-snug drop-shadow-xs"
+            style={{ color: "#FAF7F2" }}
+          >
             {retreat.title}
           </h3>
         </div>

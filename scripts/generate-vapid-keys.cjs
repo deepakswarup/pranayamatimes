@@ -39,7 +39,7 @@ QSTASH_NEXT_SIGNING_KEY="..."
 # Web Push VAPID Credentials
 VAPID_PUBLIC_KEY="${vapidKeys.publicKey}"
 VAPID_PRIVATE_KEY="${vapidKeys.privateKey}"
-VAPID_SUBJECT="mailto:admin@smwr.org"
+VAPID_SUBJECT="mailto:admin@pranayamatimes.org"
 `;
 
 fs.writeFileSync(ENV_EXAMPLE_FILE, envExampleContent, 'utf8');

@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { redis, isUpstashConfigured } from '@/lib/push/config';
+import {
+  checkRateLimit,
+  getClientIp,
+  isValidDeviceId,
+  isValidPushEndpointUrl,
+  sanitizeTextInput,
+} from '@/lib/security/apiGuard';
 import type { ClientPushSubscription, StoredSubscription } from '@/types/push';
 
 export const dynamic = 'force-dynamic';
@@ -7,38 +14,61 @@ export const dynamic = 'force-dynamic';
 function isValidSubscription(sub: unknown): sub is ClientPushSubscription {
   if (!sub || typeof sub !== 'object') return false;
   const s = sub as Record<string, unknown>;
-  if (typeof s.endpoint !== 'string' || !s.endpoint.startsWith('https://')) return false;
+  if (!isValidPushEndpointUrl(s.endpoint)) return false;
   if (!s.keys || typeof s.keys !== 'object') return false;
   const k = s.keys as Record<string, unknown>;
-  return typeof k.p256dh === 'string' && typeof k.auth === 'string';
+  return (
+    typeof k.p256dh === 'string' &&
+    k.p256dh.length >= 16 &&
+    k.p256dh.length <= 256 &&
+    typeof k.auth === 'string' &&
+    k.auth.length >= 8 &&
+    k.auth.length <= 128
+  );
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`sub:${ip}`, 30, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json().catch(() => null);
-    if (!body) {
+    if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
 
     const { subscription, deviceId } = body;
 
-    if (!deviceId || typeof deviceId !== 'string' || deviceId.trim().length === 0) {
+    if (!isValidDeviceId(deviceId)) {
       return NextResponse.json({ error: 'Missing or invalid deviceId' }, { status: 400 });
     }
 
     if (!isValidSubscription(subscription)) {
       return NextResponse.json(
-        { error: 'Invalid PushSubscription: must contain valid HTTPS endpoint and keys (p256dh, auth)' },
+        { error: 'Invalid PushSubscription: must contain a valid public HTTPS push endpoint and keys' },
         { status: 400 }
       );
     }
 
-    const userAgent = req.headers.get('user-agent') || 'Unknown';
+    const userAgent = sanitizeTextInput(req.headers.get('user-agent'), 'Unknown', 256);
     const now = Date.now();
 
     const stored: StoredSubscription = {
       deviceId,
-      subscription,
+      subscription: {
+        endpoint: subscription.endpoint,
+        keys: {
+          p256dh: subscription.keys.p256dh,
+          auth: subscription.keys.auth,
+        },
+        expirationTime: subscription.expirationTime ?? null,
+      },
       createdAt: now,
       updatedAt: now,
       userAgent,
@@ -53,19 +83,28 @@ export async function POST(req: NextRequest) {
       deviceId,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[Push Subscribe] Error:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Failed to store push subscription' }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`sub_del:${ip}`, 30, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again shortly.' },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const body = await req.json().catch(() => null);
     const deviceId = searchParams.get('deviceId') || (body && body.deviceId);
 
-    if (!deviceId || typeof deviceId !== 'string') {
-      return NextResponse.json({ error: 'Missing deviceId' }, { status: 400 });
+    if (!isValidDeviceId(deviceId)) {
+      return NextResponse.json({ error: 'Missing or invalid deviceId' }, { status: 400 });
     }
 
     const key = `sub:${deviceId}`;
@@ -77,7 +116,7 @@ export async function DELETE(req: NextRequest) {
       message: 'Subscription removed',
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[Push Unsubscribe] Error:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Failed to remove push subscription' }, { status: 500 });
   }
 }

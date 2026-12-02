@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Retreat } from "@/types";
 import { getRetreats, getRetreatBySlug } from "@/lib/wordpress/retreats";
-import { Calendar, MapPin, Users, CheckCircle2, ArrowLeft, ArrowUpRight } from "lucide-react";
+import { Calendar, MapPin, Users, CheckCircle2, ArrowLeft, ArrowRight } from "lucide-react";
 
 export const revalidate = 3600;
 
@@ -21,10 +21,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const retreat = await getRetreatBySlug(slug);
-  if (!retreat) return { title: "Retreat Not Found | Still Mountain" };
+  if (!retreat) return { title: "Retreat Not Found | Pranayama Times" };
 
   return {
-    title: `${retreat.title} — Still Mountain Wellness Retreat`,
+    title: `${retreat.title} — Pranayama Times Immersions`,
     description: retreat.tagline,
     openGraph: {
       title: retreat.title,
@@ -60,7 +60,7 @@ export default async function RetreatDetailPage({ params }: Props) {
         <div className="lg:col-span-7 space-y-6">
           <div className="flex flex-wrap items-center gap-3">
             <span className="bg-[#FAF7F2] text-[#263F35] border border-[#D6C6A5] px-3.5 py-1 rounded-full text-xs font-medium uppercase tracking-wider">
-              {retreat.category}
+              {retreat.categoryLabel || retreat.category}
             </span>
             <span className="text-xs text-[#82947A] flex items-center gap-1.5 font-medium">
               <Users className="w-3.5 h-3.5" />
@@ -155,7 +155,7 @@ export default async function RetreatDetailPage({ params }: Props) {
           </div>
         </div>
 
-        {/* Sidebar: Teacher & External Registration at smwr.org */}
+        {/* Sidebar: Teacher & Registration */}
         <div className="lg:col-span-4 space-y-8">
           <div className="bg-[#FAF7F2] rounded-3xl p-7 border border-[#D6C6A5] space-y-5">
             <div className="space-y-1">
@@ -170,18 +170,30 @@ export default async function RetreatDetailPage({ params }: Props) {
               </span>
             </div>
 
-            <a
-              href="https://smwr.org"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#263F35] hover:bg-[#1A2D25] text-[#FAF7F2] px-6 py-3.5 rounded-xl font-medium text-sm transition-colors text-center"
-            >
-              <span>Book on smwr.org</span>
-              <ArrowUpRight className="w-4 h-4 text-[#D6C6A5]" />
-            </a>
+            {retreat.externalUrl ? (
+              <a
+                href={retreat.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#263F35] hover:bg-[#1A2D25] text-[#FAF7F2] px-6 py-3.5 rounded-xl font-medium text-sm transition-colors text-center"
+              >
+                <span>Reserve at Still Mountain</span>
+                <ArrowRight className="w-4 h-4 text-[#D6C6A5]" />
+              </a>
+            ) : (
+              <Link
+                href="/contact"
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#263F35] hover:bg-[#1A2D25] text-[#FAF7F2] px-6 py-3.5 rounded-xl font-medium text-sm transition-colors text-center"
+              >
+                <span>Inquire &amp; Register</span>
+                <ArrowRight className="w-4 h-4 text-[#D6C6A5]" />
+              </Link>
+            )}
 
             <p className="text-[11px] text-[#82947A] text-center">
-              Registrations are administered through the main retreat office at smwr.org.
+              {retreat.externalUrl
+                ? "Opens official registration and lodging selection on Still Mountain (smwr.org)."
+                : "Registrations and questions are handled through the Pranayama Times office."}
             </p>
           </div>
         </div>

@@ -5,13 +5,14 @@ export function middleware(req: NextRequest) {
   const url = req.nextUrl;
   const host = (req.headers.get('host') || '').toLowerCase();
 
+  const isDev = process.env.NODE_ENV !== 'production';
+
   // Detect App Subdomain (app.pranayamatimes.org or timer.pranayamatimes.org)
-  // Also supports ?subdomain=app or header x-subdomain for testing and preview verification
+  // Query/header overrides are restricted to non-production environments to prevent host-isolation bypasses
   const isAppSubdomain =
     host.startsWith('app.') ||
     host.startsWith('timer.') ||
-    url.searchParams.get('subdomain') === 'app' ||
-    req.headers.get('x-subdomain') === 'app';
+    (isDev && (url.searchParams.get('subdomain') === 'app' || req.headers.get('x-subdomain') === 'app'));
 
   // 1. APP SUBDOMAIN ROUTING (https://app.pranayamatimes.org)
   if (isAppSubdomain) {
@@ -33,10 +34,11 @@ export function middleware(req: NextRequest) {
     }
 
     // Redirect marketing content accidentally requested on app subdomain to the main website
-    const marketingPaths = ['/learn', '/journal', '/about', '/contact', '/retreats', '/events'];
+    const marketingPaths = ['/journal', '/about', '/contact', '/retreats', '/events'];
     if (marketingPaths.some((p) => url.pathname.startsWith(p))) {
       const mainSite = process.env.NEXT_PUBLIC_SITE_URL || 'https://pranayamatimes.org';
-      return NextResponse.redirect(`${mainSite}${url.pathname}${url.search}`, 302);
+      const destination = new URL(`${url.pathname}${url.search}`, mainSite);
+      return NextResponse.redirect(destination, 302);
     }
 
     const response = NextResponse.next();
@@ -45,8 +47,12 @@ export function middleware(req: NextRequest) {
   }
 
   // 2. MAIN WEBSITE ROUTING (https://pranayamatimes.org)
-  // Normal marketing routes pass through natively
-  return NextResponse.next();
+  const response = NextResponse.next();
+  const isHttps = req.headers.get('x-forwarded-proto') === 'https' || url.protocol === 'https:';
+  if (!isDev && isHttps && !host.startsWith('localhost') && !host.startsWith('127.0.0.1')) {
+    response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  }
+  return response;
 }
 
 export const config = {

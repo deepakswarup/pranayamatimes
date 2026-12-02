@@ -79,7 +79,7 @@ async function waitForServer(maxAttempts = 15) {
       NEXT_PUBLIC_APP_URL: 'https://app.pranayamatimes.org',
       VAPID_PUBLIC_KEY: testVapid.publicKey,
       VAPID_PRIVATE_KEY: testVapid.privateKey,
-      VAPID_SUBJECT: 'mailto:security-audit@smwr.org',
+      VAPID_SUBJECT: 'mailto:security-audit@pranayamatimes.org',
     },
   });
 
@@ -131,9 +131,9 @@ async function waitForServer(maxAttempts = 15) {
     assert(
       '4. Manifest Name & Display',
       manifestRes.body &&
-        manifestRes.body.name === 'Pranayama Times' &&
-        manifestRes.body.display === 'standalone' &&
-        manifestRes.body.start_url === '/'
+      manifestRes.body.name === 'Pranayama Times' &&
+      manifestRes.body.display === 'standalone' &&
+      manifestRes.body.start_url === '/'
     );
 
     // C. Verify /practice compatibility: never advertises rel="manifest" on the marketing domain
@@ -152,7 +152,7 @@ async function waitForServer(maxAttempts = 15) {
     assert(
       '7. App Subdomain Root renders Timer App (not marketing home)',
       typeof appRootRes.body === 'string' &&
-        (appRootRes.body.includes('Pranayama Timer') || appRootRes.body.includes('Classical Pranayama'))
+      (appRootRes.body.includes('Pranayama Timer') || appRootRes.body.includes('Classical Pranayama'))
     );
 
     // B. app.pranayamatimes.org/practice redirects to /
@@ -162,13 +162,13 @@ async function waitForServer(maxAttempts = 15) {
       appPracticeRes.status === 301 && appPracticeRes.headers.location === '/'
     );
 
-    // C. app.pranayamatimes.org/learn redirects to main marketing domain
-    const appLearnRes = await request('GET', '/learn', null, { Host: 'app.pranayamatimes.org' });
+    // C. app.pranayamatimes.org/journal redirects to main marketing domain
+    const appJournalRes = await request('GET', '/journal', null, { Host: 'app.pranayamatimes.org' });
     assert(
-      '9. App Subdomain /learn redirects to main website',
-      appLearnRes.status === 302 &&
-        appLearnRes.headers.location &&
-        appLearnRes.headers.location.startsWith('https://pranayamatimes.org/learn')
+      '9. App Subdomain /journal redirects to main website',
+      appJournalRes.status === 302 &&
+      appJournalRes.headers.location &&
+      appJournalRes.headers.location.startsWith('https://pranayamatimes.org/journal')
     );
 
     // D. Main Website Homepage serves marketing editorial content
@@ -197,13 +197,17 @@ async function waitForServer(maxAttempts = 15) {
     const icon512 = await request('GET', '/icon-512.png');
     assert('15. Icon 512px HTTP 200', icon512.status === 200);
 
-    // Classical Bells & Spoken Cues
+    // Classical Bells & Spoken Cues (All 4 Meditation Bell Choices)
     const bellRes = await request('GET', '/audio/bell/Bell1.mp3');
-    assert('16. Classical Bell Audio HTTP 200', bellRes.status === 200);
+    assert('16. Classical Bell Audio (Bell1) HTTP 200', bellRes.status === 200);
     const gongRes = await request('GET', '/audio/bell/Gong.mp3');
-    assert('17. Classical Gong Audio HTTP 200', gongRes.status === 200);
+    assert('17. Classical Gong Audio (Gong 1) HTTP 200', gongRes.status === 200);
+    const gong2Res = await request('GET', '/audio/bell/Gong2.mp3');
+    assert('18. Deep Grounding Gong Audio (Gong 2) HTTP 200', gong2Res.status === 200);
+    const focusBellRes = await request('GET', encodeURI('/audio/bell/Boxing Bell.mp3'));
+    assert('19. Focus Bell Audio (Boxing Bell) HTTP 200', focusBellRes.status === 200);
     const voiceCueRes = await request('GET', '/audio/pranayama/anulom_vilom_name.mp3');
-    assert('18. Spoken Technique Audio HTTP 200', voiceCueRes.status === 200);
+    assert('20. Spoken Technique Audio HTTP 200', voiceCueRes.status === 200);
 
     // All 4 Yoga Nidra Tracks
     const yn1 = await request('GET', encodeURI('/audio/yoga-nidra/Emotional healing wave.mp3.mpeg'));
@@ -255,8 +259,8 @@ async function waitForServer(maxAttempts = 15) {
     assert(
       '27. Retrieve Reminders on App Origin',
       listRes.status === 200 &&
-        listRes.body.reminders &&
-        listRes.body.reminders.some((r) => r.id === reminderId)
+      listRes.body.reminders &&
+      listRes.body.reminders.some((r) => r.id === reminderId)
     );
 
     const delRemRes = await request('DELETE', `/api/push/reminders?deviceId=${mockDeviceId}&reminderId=${reminderId}`, null, { Host: 'app.pranayamatimes.org' });

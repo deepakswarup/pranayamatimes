@@ -29,15 +29,39 @@ interface ActivePracticeScreenProps {
   onExit: () => void;
 }
 
-function getInitialPhaseState(routine: Routine): { index: number; remaining: number; startTime: number | null } {
+function getInitialPhaseState(routine: Routine): {
+  index: number;
+  remaining: number;
+  startTime: number | null;
+  audioOffsetSec: number;
+} {
+  const isAudioGuided = routine.category === 'yoga-nidra' || !!routine.audioFile;
   if (typeof window === 'undefined') {
-    return { index: 0, remaining: routine.phases[0]?.durationSeconds || 0, startTime: null };
+    return {
+      index: 0,
+      remaining: routine.phases[0]?.durationSeconds || 0,
+      startTime: null,
+      audioOffsetSec: 0,
+    };
   }
   try {
     const raw = sessionStorage.getItem('pranayama_active_session');
     if (raw) {
       const saved = JSON.parse(raw);
       if (saved.routineId === routine.id && saved.sessionStartedAtMs) {
+        if (isAudioGuided) {
+          const offsetSec =
+            typeof saved.audioElapsedSec === 'number' && saved.audioElapsedSec > 0
+              ? Math.min(saved.audioElapsedSec, Math.max(0, routine.totalDurationSeconds - 2))
+              : 0;
+          return {
+            index: 0,
+            remaining: Math.max(1, routine.totalDurationSeconds - Math.floor(offsetSec)),
+            startTime: saved.sessionStartedAtMs,
+            audioOffsetSec: offsetSec,
+          };
+        }
+
         const elapsedSinceStartSec = Math.floor((Date.now() - saved.sessionStartedAtMs) / 1000);
         if (elapsedSinceStartSec < routine.totalDurationSeconds) {
           let accumulatedSec = 0;
@@ -48,6 +72,7 @@ function getInitialPhaseState(routine: Routine): { index: number; remaining: num
                 index: i,
                 remaining: accumulatedSec + phaseDur - elapsedSinceStartSec,
                 startTime: saved.sessionStartedAtMs,
+                audioOffsetSec: 0,
               };
             }
             accumulatedSec += phaseDur;
@@ -58,7 +83,12 @@ function getInitialPhaseState(routine: Routine): { index: number; remaining: num
   } catch {
     // Ignore
   }
-  return { index: 0, remaining: routine.phases[0]?.durationSeconds || 0, startTime: null };
+  return {
+    index: 0,
+    remaining: routine.phases[0]?.durationSeconds || 0,
+    startTime: null,
+    audioOffsetSec: 0,
+  };
 }
 
 export function ActivePracticeScreen({
@@ -67,6 +97,8 @@ export function ActivePracticeScreen({
   onSessionComplete,
   onExit,
 }: ActivePracticeScreenProps) {
+  const isYogaNidra = routine.category === 'yoga-nidra' || !!routine.audioFile;
+
   const [initialState] = useState(() => getInitialPhaseState(routine));
   const [currentPhaseIndex, setCurrentPhaseIndex] = useState(initialState.index);
   const [phaseSecondsRemaining, setPhaseSecondsRemaining] = useState(initialState.remaining);
@@ -75,11 +107,14 @@ export function ActivePracticeScreen({
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [localMute, setLocalMute] = useState(settings.muteAllAudio);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const timerEngineRef = useRef<TimerEngine | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const sessionStartTimeRef = useRef<number | null>(initialState.startTime);
+  const audioDurationRef = useRef<number>(routine.totalDurationSeconds);
+  const hasCompletedRef = useRef<boolean>(false);
 
   // Mutable refs for values that must NOT reset the timer session when modified
   const localMuteRef = useRef(localMute);
@@ -93,14 +128,14 @@ export function ActivePracticeScreen({
   });
 
   // Active Session coordination flag for Service Worker
-  const setActiveSessionFlag = (active: boolean) => {
+  const setActiveSessionFlag = useCallback((active: boolean) => {
     if (typeof window !== 'undefined') {
       (window as unknown as { __PRANAYAMA_IS_ACTIVE_SESSION__?: boolean }).__PRANAYAMA_IS_ACTIVE_SESSION__ = active;
     }
-  };
+  }, []);
 
   // Sync active state snapshot to sessionStorage for timestamp recovery
-  const syncSessionStorage = useCallback((phaseIdx: number, paused: boolean) => {
+  const syncSessionStorage = useCallback((phaseIdx: number, paused: boolean, audioElapsedSec?: number) => {
     if (typeof window === 'undefined') return;
     try {
       const snapshot = {
@@ -108,6 +143,7 @@ export function ActivePracticeScreen({
         sessionStartedAtMs: sessionStartTimeRef.current || Date.now(),
         phaseIndex: phaseIdx,
         isPaused: paused,
+        audioElapsedSec: audioElapsedSec ?? 0,
         timestamp: Date.now(),
       };
       sessionStorage.setItem('pranayama_active_session', JSON.stringify(snapshot));
@@ -147,10 +183,146 @@ export function ActivePracticeScreen({
     }
   }, []);
 
-  // Initialize TimerEngine with recovery support (runs once per routine)
-  useEffect(() => {
-    const isYogaNidra = routine.category === 'yoga-nidra' || !!routine.audioFile;
+  // Shared single-fire completion flow for both Pranayama and Yoga Nidra
+  const finalizeSessionCompletion = useCallback(async (actualDurationSeconds?: number) => {
+    if (hasCompletedRef.current) return;
+    hasCompletedRef.current = true;
 
+    setIsRunning(false);
+    setSessionCompleted(true);
+    setAudioNotice(null);
+    setActiveSessionFlag(false);
+    releaseWakeLock();
+    clearSessionStorage();
+
+    // Completion bell
+    const currentSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
+    webAudioPlayer.playPhaseAudio(
+      {
+        id: 'completion-bell',
+        type: 'ending',
+        label: 'Complete',
+        durationSeconds: 0,
+        audio: { file: COMPLETION_BELL, category: 'ending', playOnce: true },
+      },
+      currentSettings
+    );
+
+    // Record to IndexedDB
+    const now = new Date();
+    const startTime = sessionStartTimeRef.current
+      ? new Date(sessionStartTimeRef.current).toISOString()
+      : now.toISOString();
+
+    const record: SessionRecord = {
+      id: `session_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      routineId: routine.id,
+      routineName: routine.name,
+      startedAt: startTime,
+      completedAt: now.toISOString(),
+      durationSeconds: actualDurationSeconds || routine.totalDurationSeconds,
+      completed: true,
+      completedPhases: routine.phases.length,
+      totalPhases: routine.phases.length,
+    };
+
+    await recordCompletedSession(record);
+    onSessionCompleteRef.current(record);
+  }, [routine.id, routine.name, routine.totalDurationSeconds, routine.phases.length, releaseWakeLock, clearSessionStorage, setActiveSessionFlag]);
+
+  // Helper to start/relaunch audio-guided Yoga Nidra stream strictly driven by HTMLAudioElement
+  const startYogaNidraStream = useCallback((offsetSeconds: number = 0) => {
+    if (!routine.audioFile) return;
+    const audioUrl = routine.audioFile;
+    const initialSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
+
+    webAudioPlayer.playStreamingAudio(
+      audioUrl,
+      initialSettings,
+      {
+        onMetadata: (durSeconds) => {
+          if (hasCompletedRef.current || durSeconds <= 0) return;
+          audioDurationRef.current = durSeconds;
+          const playbackState = webAudioPlayer.getStreamingPlaybackState();
+          const currentPos = playbackState ? playbackState.currentTime : offsetSeconds;
+          setPhaseSecondsRemaining(Math.max(1, Math.ceil(durSeconds - currentPos)));
+        },
+        onProgress: (currentTime, durSeconds) => {
+          if (hasCompletedRef.current) return;
+          const effectiveDuration = durSeconds > 0 ? durSeconds : audioDurationRef.current;
+          if (effectiveDuration > 0) {
+            audioDurationRef.current = effectiveDuration;
+            const remaining = Math.max(1, Math.ceil(effectiveDuration - currentTime));
+            setPhaseSecondsRemaining(remaining);
+            syncSessionStorage(0, false, currentTime);
+          }
+        },
+        onPlayStateChange: (playing) => {
+          if (hasCompletedRef.current) return;
+          setIsRunning(playing);
+          setActiveSessionFlag(playing);
+          if (playing) {
+            setAudioNotice(null);
+            requestWakeLock();
+          } else {
+            releaseWakeLock();
+          }
+        },
+        onPlaybackStarted: () => {
+          const isAutoCacheAllowed = settingsRef.current.autoCacheAudio !== false;
+          if (isAutoCacheAllowed && typeof navigator !== 'undefined' && navigator.onLine) {
+            setTimeout(() => {
+              backgroundAudioCache.triggerBackgroundCache(audioUrl);
+            }, 500);
+          }
+        },
+        onEnded: () => {
+          setPhaseSecondsRemaining(0);
+          const resolvedDur = Math.round(audioDurationRef.current) || routine.totalDurationSeconds;
+          void finalizeSessionCompletion(resolvedDur);
+        },
+        onAutoplayBlocked: () => {
+          setIsRunning(false);
+          setActiveSessionFlag(false);
+          releaseWakeLock();
+          setAudioNotice('Tap play to begin guided audio');
+        },
+        onError: () => {
+          setIsRunning(false);
+          setActiveSessionFlag(false);
+          releaseWakeLock();
+          setAudioNotice('Audio paused — check connection and tap play');
+        },
+      },
+      offsetSeconds
+    );
+  }, [routine.audioFile, routine.totalDurationSeconds, finalizeSessionCompletion, releaseWakeLock, requestWakeLock, setActiveSessionFlag, syncSessionStorage]);
+
+  // Initialize session playback & timer (runs once per routine)
+  useEffect(() => {
+    hasCompletedRef.current = false;
+    audioDurationRef.current = routine.totalDurationSeconds;
+    webAudioPlayer.setMuted(localMuteRef.current);
+
+    if (!sessionStartTimeRef.current) {
+      sessionStartTimeRef.current = Date.now();
+    }
+
+    if (isYogaNidra && routine.audioFile) {
+      // Strictly audio-driven lifecycle for guided Yoga Nidra tracks:
+      // Timer only runs while audio plays, tracks exact audio.currentTime, and completes strictly on `ended`.
+      timerEngineRef.current = null;
+      startYogaNidraStream(initialState.audioOffsetSec);
+
+      return () => {
+        webAudioPlayer.stop();
+        webAudioPlayer.setMuted(settingsRef.current.muteAllAudio);
+        releaseWakeLock();
+        setActiveSessionFlag(false);
+      };
+    }
+
+    // Classical Pranayama: Wall-clock TimerEngine across multi-stage breath phases & bell cues
     const engine = new TimerEngine(routine.phases, {
       onTick: (state) => {
         setCurrentPhaseIndex(state.currentPhaseIndex);
@@ -158,52 +330,11 @@ export function ActivePracticeScreen({
         syncSessionStorage(state.currentPhaseIndex, false);
       },
       onPhaseChange: (phase) => {
-        // Only trigger phase sound cues for pranayama routines; yoga nidra is a single continuous stream
-        if (!isYogaNidra) {
-          const currentSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
-          webAudioPlayer.playPhaseAudio(phase, currentSettings);
-        }
+        const currentSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
+        webAudioPlayer.playPhaseAudio(phase, currentSettings);
       },
       onComplete: async () => {
-        setIsRunning(false);
-        setSessionCompleted(true);
-        setActiveSessionFlag(false);
-        releaseWakeLock();
-        clearSessionStorage();
-
-        // Completion bell
-        const currentSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
-        webAudioPlayer.playPhaseAudio(
-          {
-            id: 'completion-bell',
-            type: 'ending',
-            label: 'Complete',
-            durationSeconds: 0,
-            audio: { file: COMPLETION_BELL, category: 'ending', playOnce: true },
-          },
-          currentSettings
-        );
-
-        // Record to IndexedDB
-        const now = new Date();
-        const startTime = sessionStartTimeRef.current
-          ? new Date(sessionStartTimeRef.current).toISOString()
-          : now.toISOString();
-
-        const record: SessionRecord = {
-          id: `session_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          routineId: routine.id,
-          routineName: routine.name,
-          startedAt: startTime,
-          completedAt: now.toISOString(),
-          durationSeconds: routine.totalDurationSeconds,
-          completed: true,
-          completedPhases: routine.phases.length,
-          totalPhases: routine.phases.length,
-        };
-
-        await recordCompletedSession(record);
-        onSessionCompleteRef.current(record);
+        await finalizeSessionCompletion(routine.totalDurationSeconds);
       },
       onStatusChange: (status) => {
         setIsRunning(status === 'RUNNING');
@@ -211,54 +342,63 @@ export function ActivePracticeScreen({
     });
 
     timerEngineRef.current = engine;
-
-    // Start session
-    if (!sessionStartTimeRef.current) {
-      sessionStartTimeRef.current = Date.now();
-    }
     setActiveSessionFlag(true);
     requestWakeLock();
 
-    // Unified Audio Launch: Continuous Yoga Nidra streams through HTML5 pipeline;
-    // Pranayama plays discrete phase audio and bell cues.
     const initialSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
-    if (isYogaNidra && routine.audioFile) {
-      const audioUrl = routine.audioFile;
-      webAudioPlayer.playStreamingAudio(audioUrl, initialSettings, () => {
-        // Automatic Background Caching: Triggers after live streaming playback successfully starts
-        const isAutoCacheAllowed = settingsRef.current.autoCacheAudio !== false;
-        if (isAutoCacheAllowed && typeof navigator !== 'undefined' && navigator.onLine) {
-          setTimeout(() => {
-            backgroundAudioCache.triggerBackgroundCache(audioUrl);
-          }, 500);
-        }
-      });
-    } else {
-      const currentPhase = routine.phases[initialState.index];
-      if (currentPhase) {
-        webAudioPlayer.playPhaseAudio(currentPhase, initialSettings);
-      }
+    const currentPhase = routine.phases[initialState.index];
+    if (currentPhase) {
+      webAudioPlayer.playPhaseAudio(currentPhase, initialSettings);
     }
     engine.start();
 
     return () => {
       engine.reset();
       webAudioPlayer.stop();
+      webAudioPlayer.setMuted(settingsRef.current.muteAllAudio);
       releaseWakeLock();
       setActiveSessionFlag(false);
     };
-  }, [routine, initialState.index, releaseWakeLock, requestWakeLock, syncSessionStorage, clearSessionStorage]);
+  }, [
+    routine,
+    isYogaNidra,
+    initialState.index,
+    initialState.audioOffsetSec,
+    startYogaNidraStream,
+    finalizeSessionCompletion,
+    releaseWakeLock,
+    requestWakeLock,
+    setActiveSessionFlag,
+    syncSessionStorage,
+  ]);
 
   // Tab visibility recovery
   useEffect(() => {
     const handleVisibility = () => {
-      if (timerEngineRef.current) {
-        timerEngineRef.current.handleVisibilityChange(!document.hidden);
+      if (document.hidden) return;
+
+      if (isYogaNidra) {
+        const state = webAudioPlayer.getStreamingPlaybackState();
+        if (!state || hasCompletedRef.current) return;
+        if (state.ended) {
+          setPhaseSecondsRemaining(0);
+          const resolvedDur = Math.round(state.duration || audioDurationRef.current) || routine.totalDurationSeconds;
+          void finalizeSessionCompletion(resolvedDur);
+          return;
+        }
+        const effectiveDuration = state.duration > 0 ? state.duration : audioDurationRef.current;
+        if (effectiveDuration > 0) {
+          audioDurationRef.current = effectiveDuration;
+          setPhaseSecondsRemaining(Math.max(1, Math.ceil(effectiveDuration - state.currentTime)));
+        }
+        setIsRunning(!state.paused && !state.hasError);
+      } else if (timerEngineRef.current) {
+        timerEngineRef.current.handleVisibilityChange(true);
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, []);
+  }, [isYogaNidra, routine.totalDurationSeconds, finalizeSessionCompletion]);
 
   // Prevent accidental back navigation / unload when session is active
   useEffect(() => {
@@ -273,17 +413,48 @@ export function ActivePracticeScreen({
   }, [isRunning, sessionCompleted]);
 
   // Controls
-  const togglePlay = () => {
-    if (!timerEngineRef.current) return;
+  const togglePlay = async () => {
     if (sessionCompleted) return;
 
-    const isYogaNidra = routine.category === 'yoga-nidra' || !!routine.audioFile;
+    if (isYogaNidra) {
+      if (isRunning) {
+        webAudioPlayer.pauseStreamingAudio();
+        const state = webAudioPlayer.getStreamingPlaybackState();
+        syncSessionStorage(0, true, state?.currentTime || 0);
+        releaseWakeLock();
+        setActiveSessionFlag(false);
+        setIsRunning(false);
+      } else {
+        setAudioNotice(null);
+        setActiveSessionFlag(true);
+        if (!sessionStartTimeRef.current) {
+          sessionStartTimeRef.current = Date.now();
+        }
+        const state = webAudioPlayer.getStreamingPlaybackState();
+        if (state && !state.hasError) {
+          if (state.ended) {
+            setPhaseSecondsRemaining(0);
+            void finalizeSessionCompletion(Math.round(state.duration || audioDurationRef.current));
+            return;
+          }
+          const started = await webAudioPlayer.resumeStreamingAudio();
+          if (started) {
+            requestWakeLock();
+            syncSessionStorage(0, false, state.currentTime);
+          } else {
+            startYogaNidraStream(state.currentTime || 0);
+          }
+        } else {
+          startYogaNidraStream(0);
+        }
+      }
+      return;
+    }
+
+    if (!timerEngineRef.current) return;
 
     if (isRunning) {
       timerEngineRef.current.pause();
-      if (isYogaNidra) {
-        webAudioPlayer.pauseStreamingAudio();
-      }
       releaseWakeLock();
       setActiveSessionFlag(false);
       syncSessionStorage(currentPhaseIndex, true);
@@ -292,37 +463,55 @@ export function ActivePracticeScreen({
       if (!sessionStartTimeRef.current) {
         sessionStartTimeRef.current = Date.now();
       }
-      if (isYogaNidra) {
-        webAudioPlayer.resumeStreamingAudio();
+      const engineState = timerEngineRef.current.getState();
+      if (engineState.status === 'IDLE') {
+        const currentSettings = { ...settingsRef.current, muteAllAudio: localMuteRef.current };
+        const phaseZero = routine.phases[0];
+        if (phaseZero) {
+          webAudioPlayer.playPhaseAudio(phaseZero, currentSettings);
+        }
+        timerEngineRef.current.start();
+      } else {
+        timerEngineRef.current.resume();
       }
-      timerEngineRef.current.resume();
       requestWakeLock();
       syncSessionStorage(currentPhaseIndex, false);
     }
   };
 
   const skipNext = () => {
-    if (!timerEngineRef.current) return;
+    if (isYogaNidra || !timerEngineRef.current) return;
     timerEngineRef.current.skipPhase();
   };
 
   const skipPrev = () => {
-    if (!timerEngineRef.current) return;
+    if (isYogaNidra || !timerEngineRef.current) return;
     timerEngineRef.current.previousPhase();
   };
 
   const resetSession = () => {
-    if (!timerEngineRef.current) return;
-    timerEngineRef.current.reset();
-    webAudioPlayer.stop();
+    hasCompletedRef.current = false;
+    setAudioNotice(null);
     releaseWakeLock();
     setActiveSessionFlag(false);
     sessionStartTimeRef.current = null;
     clearSessionStorage();
     setCurrentPhaseIndex(0);
-    setPhaseSecondsRemaining(routine.phases[0]?.durationSeconds || 0);
     setSessionCompleted(false);
     setIsRunning(false);
+
+    if (isYogaNidra) {
+      webAudioPlayer.resetStreamingAudio();
+      const resetDuration = Math.round(audioDurationRef.current) || routine.phases[0]?.durationSeconds || 0;
+      setPhaseSecondsRemaining(resetDuration);
+      return;
+    }
+
+    if (timerEngineRef.current) {
+      timerEngineRef.current.reset();
+    }
+    webAudioPlayer.stop();
+    setPhaseSecondsRemaining(routine.phases[0]?.durationSeconds || 0);
   };
 
   const handleExitClick = () => {
@@ -452,40 +641,46 @@ export function ActivePracticeScreen({
         </div>
 
         {/* Central Atmospheric Breathing Ring */}
-        <div className="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center my-2 select-none">
+        <div className="relative w-52 h-52 sm:w-72 sm:h-72 md:w-80 md:h-80 flex items-center justify-center my-1 sm:my-2 select-none">
           {/* Outer Atmospheric Aura */}
           <div className={`absolute w-full h-full rounded-full transition-all duration-1000 ${auraClasses}`}></div>
 
           {/* Middle Harmonic Halo */}
-          <div className={`absolute w-54 h-54 sm:w-68 sm:h-68 rounded-full border transition-all duration-700 ${haloClasses}`}></div>
+          <div className={`absolute w-44 h-44 sm:w-60 sm:h-60 md:w-68 md:h-68 rounded-full border transition-all duration-700 ${haloClasses}`}></div>
 
           {/* Core Visualizer Dial */}
-          <div className="relative w-48 h-48 sm:w-60 sm:h-60 rounded-full bg-[#FAF7F2] border-2 border-[#D6C6A5] flex flex-col items-center justify-center shadow-md p-4 sm:p-6">
+          <div className="relative w-38 h-38 sm:w-52 sm:h-52 md:w-60 md:h-60 rounded-full bg-[#FAF7F2] border-2 border-[#D6C6A5] flex flex-col items-center justify-center shadow-md p-3 sm:p-6">
             {sessionCompleted ? (
-              <div className="text-center space-y-2">
-                <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12 text-[#82947A] mx-auto" />
-                <span className="font-serif font-bold text-lg sm:text-xl text-[#263F35] block">
+              <div className="text-center space-y-1.5 sm:space-y-2">
+                <CheckCircle2 className="w-8 h-8 sm:w-12 sm:h-12 text-[#82947A] mx-auto" />
+                <span className="font-serif font-bold text-base sm:text-xl text-[#263F35] block">
                   Peace &amp; Stillness
                 </span>
-                <span className="text-[11px] text-[#82947A] uppercase tracking-wider block">
+                <span className="text-[10px] sm:text-[11px] text-[#82947A] uppercase tracking-wider block">
                   Session Logged
                 </span>
               </div>
             ) : (
               <>
-                <span className="text-[10px] sm:text-[11px] font-sans font-bold text-[#82947A] tracking-widest uppercase block mb-0.5 sm:mb-1">
+                <span className="text-[9px] sm:text-[11px] font-sans font-bold text-[#82947A] tracking-widest uppercase block mb-0.5 sm:mb-1">
                   {isWitness ? 'Witness' : 'Technique'}
                 </span>
-                <span className="font-serif font-bold text-4xl sm:text-6xl text-[#263F35] tracking-tight">
+                <span className="font-serif font-bold text-3xl sm:text-5xl md:text-6xl text-[#263F35] tracking-tight">
                   {formatTime(phaseSecondsRemaining)}
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-sans text-[#355245] font-semibold mt-1.5 sm:mt-2 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#EDE8DC] border border-[#D6C6A5]">
+                <span className="text-[9px] sm:text-[11px] font-sans text-[#355245] font-semibold mt-1 sm:mt-2 px-2 sm:px-3 py-0.5 rounded-full bg-[#EDE8DC] border border-[#D6C6A5]">
                   Phase {currentPhaseIndex + 1} of {routine.phases.length}
                 </span>
               </>
             )}
           </div>
         </div>
+
+        {audioNotice && !sessionCompleted && (
+          <p className="text-xs font-medium text-[#B97755] bg-[#F5DFD5]/70 border border-[#ECC3B3] px-3.5 py-1.5 rounded-full">
+            {audioNotice}
+          </p>
+        )}
       </main>
 
       {/* 3. Fixed Bottom Action Bar (Anchored at Bottom with Safe Area) */}
@@ -502,12 +697,12 @@ export function ActivePracticeScreen({
               Return to Application Home
             </button>
           ) : (
-            <div className="flex items-center justify-center gap-4 sm:gap-7">
+            <div className="flex items-center justify-center gap-3 sm:gap-7">
               <button
                 onClick={skipPrev}
                 disabled={currentPhaseIndex === 0}
                 aria-label="Previous Phase"
-                className="w-12 h-12 rounded-2xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5] text-[#263F35] border border-[#D6C6A5] flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5] text-[#263F35] border border-[#D6C6A5] flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs"
               >
                 <SkipBack className="w-4 h-4" />
               </button>
@@ -515,12 +710,12 @@ export function ActivePracticeScreen({
               <button
                 onClick={togglePlay}
                 aria-label={isRunning ? 'Pause' : 'Resume'}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#B97755] hover:bg-[#985E40] active:scale-95 text-white flex items-center justify-center shadow-lg transition-all"
+                className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-[#B97755] hover:bg-[#985E40] active:scale-95 text-white flex items-center justify-center shadow-lg transition-all"
               >
                 {isRunning ? (
-                  <Pause className="w-7 h-7 sm:w-8 sm:h-8 fill-current stroke-none" />
+                  <Pause className="w-6 h-6 sm:w-8 sm:h-8 fill-current stroke-none" />
                 ) : (
-                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current stroke-none ml-1" />
+                  <Play className="w-6 h-6 sm:w-8 sm:h-8 fill-current stroke-none ml-0.5 sm:ml-1" />
                 )}
               </button>
 
@@ -528,7 +723,7 @@ export function ActivePracticeScreen({
                 onClick={skipNext}
                 disabled={currentPhaseIndex >= routine.phases.length - 1}
                 aria-label="Next Phase"
-                className="w-12 h-12 rounded-2xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5] text-[#263F35] border border-[#D6C6A5] flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5] text-[#263F35] border border-[#D6C6A5] flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs"
               >
                 <SkipForward className="w-4 h-4" />
               </button>
@@ -536,7 +731,7 @@ export function ActivePracticeScreen({
               <button
                 onClick={resetSession}
                 aria-label="Reset Session"
-                className="w-12 h-12 rounded-2xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5] text-[#263F35] border border-[#D6C6A5] flex items-center justify-center transition-all shadow-2xs"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5] text-[#263F35] border border-[#D6C6A5] flex items-center justify-center transition-all shadow-2xs"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>

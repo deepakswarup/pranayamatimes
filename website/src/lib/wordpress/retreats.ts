@@ -1,32 +1,9 @@
 import { Retreat } from "@/types";
 import { RETREATS } from "@/data/retreats";
-import { fetchWP, decodeHtmlEntities, stripHtml } from "./client";
+import { filterOngoingRetreats } from "@/lib/retreats/dateFilter";
+import { decodeHtmlEntities, stripHtml } from "./client";
 
-export interface WpRetreatItem {
-  id: number;
-  date: string;
-  slug: string;
-  title: { rendered: string };
-  content: { rendered: string };
-  excerpt: { rendered: string };
-  featured_media: number;
-  retreat_category?: number[];
-  _embedded?: {
-    "wp:featuredmedia"?: Array<{
-      id: number;
-      source_url: string;
-      alt_text?: string;
-    }>;
-    "wp:term"?: Array<
-      Array<{
-        id: number;
-        name: string;
-        slug: string;
-        taxonomy: string;
-      }>
-    >;
-  };
-}
+const SMWR_RETREATS_URL = "https://smwr.org/retreats/";
 
 const DEFAULT_RETREAT_IMAGES = [
   "https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=1200&q=80",
@@ -36,143 +13,247 @@ const DEFAULT_RETREAT_IMAGES = [
 
 const DEFAULT_FACULTY = [
   {
-    name: "Swami Jnaneshvara & Resident Guides",
-    role: "Himalayan Tradition Meditation & Pranayama Guides",
-    bio: "Dedicated monastic disciples trained in the classical Himalayan tradition, guiding sincere practitioners in breath ratios and internal witness meditation.",
+    name: "Still Mountain Resident Faculty",
+    role: "Breathwork, Meditation & Wellness Guides",
+    bio: "Dedicated practitioners guiding traditional pranayama, somatic healing, and noble silence at Still Mountain Wellness Retreat in California Hot Springs.",
     avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=300&q=80",
   },
   {
-    name: "Acharya Dev & Resident Sadhakas",
-    role: "Ayurveda & Breathwork Facilitator",
-    bio: "Guiding somatic nervous regulation, classical pranayama sadhana, and noble silence protocols.",
+    name: "Still Mountain Visiting Teachers",
+    role: "Senior Pranayama & Somatics Facilitators",
+    bio: "Guiding nervous system recalibration, conscious breathwork, and restorative immersion retreats.",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
   },
 ];
 
 const DEFAULT_HIGHLIGHTS = [
-  "Noble Silence (Mauna) practice intervals",
-  "Daily Guided Classical 6-Stage Pranayama",
-  "Deep Yoga Nidra & Cellular Relaxation",
-  "Organic Sattvic Himalayan Nutrition",
-  "Sound Immersion & Vedic Mantra Chanting",
-  "Personalized 1-on-1 Practice Review",
+  "Guided daily breathwork & conscious nervous system rest",
+  "Peaceful sanctuary environment in the Southern Sierra Nevada",
+  "Fresh, nourishing plant-based sattvic meals",
+  "Small residential cohorts for personal attention",
+  "Evening relaxation & guided somatic integration",
 ];
 
 const DEFAULT_ITINERARY = [
   {
     day: "Day 1",
-    title: "Arrival, Grounding & Foundation",
+    title: "Arrival, Grounding & Sanctuary Orientation",
     schedule: [
-      "03:00 PM — Arrival, Check-in & Herbal Tea",
-      "05:00 PM — Orientation & Opening Pranayama",
-      "06:30 PM — Sattvic Dinner & Welcome Circle",
-      "08:00 PM — Yoga Nidra & Gentle Rest",
+      "03:00 PM — Arrival, check-in & herbal tea",
+      "05:00 PM — Orientation & gentle grounding practice",
+      "06:30 PM — Warm organic dinner & welcome circle",
+      "08:00 PM — Evening quietude & restorative sleep prep",
     ],
   },
   {
-    day: "Day 2",
-    title: "Immersion & The Witness Breath",
+    day: "Middle Days",
+    title: "Deep Immersion, Breathwork & Rest",
     schedule: [
-      "06:00 AM — Morning Chanting & Silent Breath Ratios",
-      "08:00 AM — Nourishing Breakfast & Walking Meditation",
-      "10:30 AM — Advanced Kumbhaka (Breath Retention) Workshop",
-      "01:00 PM — Farm-to-Table Lunch & Silence",
-      "04:30 PM — Nadi Shodhana & Somatic Breath Exploration",
-      "07:30 PM — Evening Sound Sanctuary & Sleep Meditation",
+      "06:30 AM — Dawn breathwork & mindful stillness",
+      "08:30 AM — Nourishing plant-based breakfast",
+      "10:30 AM — Guided workshop & somatic exploration",
+      "01:00 PM — Farm-to-table lunch & nature rest",
+      "04:30 PM — Afternoon restorative session",
+      "07:30 PM — Evening contemplation & deep rest",
     ],
   },
   {
-    day: "Day 3 & Onward",
-    title: "Integration, Stillness & Departure",
+    day: "Final Day",
+    title: "Integration & Carrying the Practice Home",
     schedule: [
-      "06:00 AM — Sunrise Pranayama Sadhana",
-      "08:30 AM — Sattvic Breakfast & Circle of Reflection",
-      "10:30 AM — Integration Guide for Daily Home Sadhana",
-      "12:00 PM — Final Blessings & Departure",
+      "07:00 AM — Sunrise synthesis practice",
+      "09:00 AM — Closing breakfast & reflection circle",
+      "11:00 AM — Departure",
     ],
   },
 ];
 
-/**
- * Normalize raw WordPress Retreat into frontend Retreat model
- */
-export function normalizeWpRetreat(item: WpRetreatItem, index: number = 0): Retreat {
-  const mediaObj = item._embedded?.["wp:featuredmedia"]?.[0];
-  const terms = item._embedded?.["wp:term"] || [];
-  const categoryTerm = terms.flat().find((t) => t.taxonomy === "retreat_category");
+function mapBadgeToCategory(badge: string, slug: string): Retreat["category"] {
+  const combined = `${badge} ${slug}`.toLowerCase();
+  if (combined.includes("silent")) return "silent";
+  if (combined.includes("diwali") || combined.includes("new-year") || combined.includes("summer")) {
+    return "seasonal";
+  }
+  if (
+    combined.includes("somatic") ||
+    combined.includes("womens") ||
+    combined.includes("women's") ||
+    combined.includes("detox")
+  ) {
+    return "restorative";
+  }
+  return "intensive";
+}
 
-  const featuredImage =
-    mediaObj?.source_url ||
-    DEFAULT_RETREAT_IMAGES[index % DEFAULT_RETREAT_IMAGES.length];
+function inferLocation(title: string, desc: string, badge: string): string {
+  const combined = `${title} ${desc} ${badge}`.toLowerCase();
+  if (combined.includes("angkor") || combined.includes("cambodia")) {
+    return "Siem Reap, Cambodia";
+  }
+  if (combined.includes("india") || combined.includes("lonavala")) {
+    return "Maharashtra & South India";
+  }
+  return "California Hot Springs, CA";
+}
 
-  const title = decodeHtmlEntities(item.title?.rendered || "Still Mountain Retreat");
-  const rawExcerpt = item.excerpt?.rendered || "";
-  const rawContent = item.content?.rendered || "";
-
-  const cleanDescription =
-    decodeHtmlEntities(stripHtml(rawContent)) ||
-    decodeHtmlEntities(stripHtml(rawExcerpt)) ||
-    "An immersive multi-day sanctuary retreat designed for sincere practitioners seeking to deepen their pranayama practice, cultivate noble silence (mauna), and experience revitalizing rest.";
-
-  const tagline =
-    decodeHtmlEntities(stripHtml(rawExcerpt)) ||
-    "An immersive journey into breath, silence, and cellular renewal.";
-
-  const instructor = DEFAULT_FACULTY[index % DEFAULT_FACULTY.length];
-
-  return {
-    id: String(item.id),
-    slug: item.slug,
-    title,
-    tagline,
-    description: cleanDescription,
-    dates: "Upcoming 2026 / 2027",
-    location: "Still Mountain Sanctuary, California / Himalayas",
-    duration: "4 - 7 Days",
-    spotsRemaining: 4 + (index % 5),
-    price: "$1,250 – $2,400",
-    featuredImage,
-    category: (categoryTerm?.slug as 'silent' | 'intensive' | 'restorative' | 'seasonal') || "intensive",
-    highlights: DEFAULT_HIGHLIGHTS,
-    itinerary: DEFAULT_ITINERARY,
-    instructor,
-  };
+function inferPrice(slug: string, badge: string): string {
+  const lower = `${slug} ${badge}`.toLowerCase();
+  if (lower.includes("international")) return "Custom Program Rate";
+  return "See Retreat Details";
 }
 
 /**
- * Fetch retreats from WordPress REST API (/wp/v2/retreat?_embed=1)
+ * Parse rendered retreat cards directly from https://smwr.org/retreats/ HTML.
+ */
+function parseSmwrRetreatsHtml(html: string): Retreat[] {
+  const cardRegex =
+    /<a[^>]+href="(https:\/\/smwr\.org\/retreats\/([^/"]+)\/)"[^>]*class="retreat-img"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<div class="retreat-body">([\s\S]*?)<div class="retreat-footer">/g;
+
+  const parsed: Retreat[] = [];
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = cardRegex.exec(html)) !== null) {
+    const [, url, slug, imgHtml, bodyHtml] = match;
+
+    const rawImg = imgHtml.match(/src="([^"]+)"/)?.[1] || "";
+    const rawBadge = imgHtml.match(/retreat-badge[^>]*>([^<]+)</)?.[1] || "Retreat";
+    const rawDur = imgHtml.match(/retreat-duration-overlay[^>]*>([^<]+)</)?.[1] || "4 Days · 3 Nights";
+    const rawDates = [...bodyHtml.matchAll(/retreat-date-line[^>]*>([^<]+)</g)].map((d) =>
+      decodeHtmlEntities(d[1])
+    );
+    const rawTitle =
+      bodyHtml.match(/<h3[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/)?.[1] ||
+      "Still Mountain Sanctuary Retreat";
+    const rawDesc = bodyHtml.match(/<p>([\s\S]*?)<\/p>/)?.[1] || "";
+
+    const title = decodeHtmlEntities(stripHtml(rawTitle));
+    const badge = decodeHtmlEntities(stripHtml(rawBadge));
+    const duration = decodeHtmlEntities(stripHtml(rawDur)).replace("·", "/");
+    const description =
+      decodeHtmlEntities(stripHtml(rawDesc)) ||
+      "A residential wellness, breathwork, and mindfulness retreat hosted at Still Mountain.";
+    const featuredImage =
+      decodeHtmlEntities(rawImg) || DEFAULT_RETREAT_IMAGES[idx % DEFAULT_RETREAT_IMAGES.length];
+
+    // Match local preset if available for richer itinerary & pricing when not yet fetched
+    const localPreset = RETREATS.find((r) => r.slug === slug);
+
+    parsed.push({
+      id: `smwr-${slug}`,
+      slug,
+      title,
+      tagline: localPreset?.tagline || `${badge} immersion at Still Mountain Wellness Retreat.`,
+      description: localPreset?.description || description,
+      dates: rawDates[0] || "",
+      upcomingDates: rawDates,
+      location: localPreset?.location || inferLocation(title, description, badge),
+      duration,
+      spotsRemaining: localPreset?.spotsRemaining ?? (4 + (idx % 5)),
+      price: localPreset?.price || inferPrice(slug, badge),
+      featuredImage,
+      category: mapBadgeToCategory(badge, slug),
+      categoryLabel: badge,
+      externalUrl: url,
+      highlights: localPreset?.highlights || DEFAULT_HIGHLIGHTS,
+      itinerary: localPreset?.itinerary || DEFAULT_ITINERARY,
+      instructor: localPreset?.instructor || DEFAULT_FACULTY[idx % DEFAULT_FACULTY.length],
+    });
+
+    idx++;
+  }
+
+  return parsed;
+}
+
+/**
+ * Fetch live retreats directly from https://smwr.org/retreats/ with Next.js ISR caching.
+ */
+async function fetchSmwrLiveRetreats(): Promise<Retreat[] | null> {
+  try {
+    const res = await fetch(SMWR_RETREATS_URL, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(7000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "PranayamaTimes/1.0 (+https://pranayamatimes.org)",
+      },
+    });
+
+    if (!res.ok) {
+      console.warn(`[Retreats] smwr.org returned HTTP ${res.status}`);
+      return null;
+    }
+
+    const html = await res.text();
+    const parsed = parseSmwrRetreatsHtml(html);
+    return parsed.length > 0 ? parsed : null;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[Retreats] Failed to fetch live retreats from smwr.org:", message);
+    return null;
+  }
+}
+
+/**
+ * Enrich a single retreat with live price, location, and tagline from its smwr.org page.
+ */
+async function enrichFromSmwrDetailPage(retreat: Retreat): Promise<Retreat> {
+  const targetUrl = retreat.externalUrl || `${SMWR_RETREATS_URL}${retreat.slug}/`;
+  try {
+    const res = await fetch(targetUrl, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(6000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "PranayamaTimes/1.0 (+https://pranayamatimes.org)",
+      },
+    });
+    if (!res.ok) return retreat;
+
+    const html = await res.text();
+    const cleaned = html
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+
+    const locMatch = cleaned.match(/🏔\s*([^•\n💛🌕]{3,60}?)(?=\s*(?:💛|Home\s*›|$))/);
+    const priceMatch = cleaned.match(/💛\s*(From\s*\$[\d,]+(?:\s*-\s*\$[\d,]+)?(?:\s*per\s*person)?|\$[\d,]+(?:\s*-\s*\$[\d,]+)?)/i);
+
+    return {
+      ...retreat,
+      location: locMatch ? decodeHtmlEntities(locMatch[1].trim()) : retreat.location,
+      price: priceMatch ? decodeHtmlEntities(priceMatch[1].trim()) : retreat.price,
+    };
+  } catch {
+    return retreat;
+  }
+}
+
+/**
+ * Retrieve strictly non-expired, ongoing/upcoming retreats from smwr.org,
+ * sorted chronologically by next start date. Falls back cleanly to non-expired local data.
  */
 export async function getRetreats(options: { limit?: number } = {}): Promise<Retreat[]> {
-  const limit = options.limit || 10;
-  // Notice: The live WordPress REST base on smwr.org is `/retreat`
-  const wpRetreats = await fetchWP<WpRetreatItem[]>("/retreat", {
-    _embed: 1,
-    per_page: limit,
-    status: "publish",
-  });
+  const liveRetreats = await fetchSmwrLiveRetreats();
+  const source = liveRetreats ?? RETREATS;
+  const ongoing = filterOngoingRetreats(source);
 
-  if (!wpRetreats || !Array.isArray(wpRetreats) || wpRetreats.length === 0) {
-    return options.limit ? RETREATS.slice(0, options.limit) : RETREATS;
-  }
-
-  return wpRetreats.map((r, idx) => normalizeWpRetreat(r, idx));
+  return options.limit ? ongoing.slice(0, options.limit) : ongoing;
 }
 
 /**
- * Fetch a single retreat by slug from WordPress REST API (/wp/v2/retreat?slug=...&_embed=1)
+ * Retrieve a single retreat by slug (preferring live ongoing smwr.org data).
  */
 export async function getRetreatBySlug(slug: string): Promise<Retreat | null> {
-  const wpRetreats = await fetchWP<WpRetreatItem[]>("/retreat", {
-    slug,
-    _embed: 1,
-    per_page: 1,
-  });
-
-  if (wpRetreats && Array.isArray(wpRetreats) && wpRetreats.length > 0) {
-    return normalizeWpRetreat(wpRetreats[0], 0);
+  const ongoing = await getRetreats();
+  const liveMatch = ongoing.find((r) => r.slug === slug);
+  if (liveMatch) {
+    return await enrichFromSmwrDetailPage(liveMatch);
   }
 
-  // Fallback to local data if matches slug
-  const fallback = RETREATS.find((r: Retreat) => r.slug === slug);
-  return fallback || null;
+  // Fallback check against local presets if directly navigated
+  const localMatch = RETREATS.find((r: Retreat) => r.slug === slug);
+  return localMatch || null;
 }

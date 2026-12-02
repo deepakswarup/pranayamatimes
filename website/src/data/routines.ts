@@ -1,7 +1,43 @@
-import { Routine, Phase } from '@/types/timer';
+import { Routine, Phase, BellOption } from '@/types/timer';
 
+export const DEFAULT_BELL_ID = 'bell-1';
 export const WITNESS_BELL = '/audio/bell/Bell1.mp3';
 export const COMPLETION_BELL = '/audio/bell/Boxing Bell.mp3';
+
+export const MEDITATION_BELL_OPTIONS: BellOption[] = [
+  {
+    id: 'bell-1',
+    title: 'Bell 1 — Clear Temple Chime',
+    subtitle: 'Gentle acoustic brass chime with clear sustained decay (Default)',
+    file: '/audio/bell/Bell1.mp3',
+  },
+  {
+    id: 'gong-1',
+    title: 'Gong 1 — Resonant Tibetan Singing Bowl',
+    subtitle: 'Medium acoustic bronze gong with rich harmonic overtones',
+    file: '/audio/bell/Gong.mp3',
+  },
+  {
+    id: 'gong-2',
+    title: 'Gong 2 — Deep Grounding Temple Gong',
+    subtitle: 'Deep, warm low-frequency reverberation for centering awareness',
+    file: '/audio/bell/Gong2.mp3',
+  },
+  {
+    id: 'bell-2',
+    title: 'Bell 2 — Crisp Focus Chime',
+    subtitle: 'Distinct, bright singular chime for mindful transitions',
+    file: '/audio/bell/Boxing Bell.mp3',
+  },
+];
+
+export function getBellSoundFile(soundId?: string): string {
+  if (!soundId) return MEDITATION_BELL_OPTIONS[0].file;
+  const match = MEDITATION_BELL_OPTIONS.find((b) => b.id === soundId);
+  if (match) return match.file;
+  if (soundId === 'focus-bell' || soundId === 'boxing-bell') return '/audio/bell/Boxing Bell.mp3';
+  return MEDITATION_BELL_OPTIONS[0].file;
+}
 
 // ==========================================
 // ROUTINE 1: 10 MINUTE PRACTICE (set-10)
@@ -627,18 +663,19 @@ export const SET_15_ROUTINE: Routine = {
 
 // ==========================================
 // EXPORTED YOGA NIDRA GUIDED SESSIONS
+// Durations match exact MP3 frame lengths strictly
 // ==========================================
 export const YOGA_NIDRA_EMOTIONAL_HEALING: Routine = {
   id: 'yoga-nidra-emotional-healing',
   name: 'Emotional Healing Wave',
-  description: '22-minute guided psychic sleep audio for nervous system soothing and emotional integration.',
-  totalDurationSeconds: 1320,
+  description: '20-minute guided psychic sleep audio for nervous system soothing and emotional integration.',
+  totalDurationSeconds: 1201,
   phases: [
     {
       id: 'nidra-emotional-session',
       type: 'meditation',
       label: 'Emotional Healing Wave (Guided)',
-      durationSeconds: 1320,
+      durationSeconds: 1201,
       description: 'Lie in Shavasana and follow the guided voice wave.',
       audio: { file: '/audio/yoga-nidra/Emotional healing wave.mp3.mpeg', category: 'custom', playOnce: true },
     },
@@ -651,14 +688,14 @@ export const YOGA_NIDRA_EMOTIONAL_HEALING: Routine = {
 export const YOGA_NIDRA_DIABETES_HERB: Routine = {
   id: 'yoga-nidra-diabetes-herb',
   name: 'Metabolic & Visceral Rest',
-  description: '32-minute deep guided relaxation focusing on visceral replenishment.',
-  totalDurationSeconds: 1920,
+  description: '30-minute deep guided relaxation focusing on visceral replenishment.',
+  totalDurationSeconds: 1800,
   phases: [
     {
       id: 'nidra-diabetes-session',
       type: 'meditation',
       label: 'Visceral Rest (Guided)',
-      durationSeconds: 1920,
+      durationSeconds: 1800,
       description: 'Lie in Shavasana with eyes gently covered.',
       audio: { file: '/audio/yoga-nidra/diabetes_herb.mpeg', category: 'custom', playOnce: true },
     },
@@ -671,14 +708,14 @@ export const YOGA_NIDRA_DIABETES_HERB: Routine = {
 export const YOGA_NIDRA_REJUVENATION: Routine = {
   id: 'yoga-nidra-rejuvenation',
   name: 'Pranic Rejuvenation',
-  description: '24-minute mid-day psychic sleep to recharge energy reserves.',
-  totalDurationSeconds: 1440,
+  description: '21-minute mid-day psychic sleep to recharge energy reserves.',
+  totalDurationSeconds: 1294,
   phases: [
     {
       id: 'nidra-rejuvenation-session',
       type: 'meditation',
       label: 'Pranic Rejuvenation (Guided)',
-      durationSeconds: 1440,
+      durationSeconds: 1294,
       description: 'Follow the systematic body scanning in Shavasana.',
       audio: { file: '/audio/yoga-nidra/rejuvenation.mpeg', category: 'custom', playOnce: true },
     },
@@ -691,14 +728,14 @@ export const YOGA_NIDRA_REJUVENATION: Routine = {
 export const YOGA_NIDRA_SLEEP_WAVE: Routine = {
   id: 'yoga-nidra-sleep-wave',
   name: 'Deep Sleep Wave',
-  description: '35-minute evening guided delta-wave restoration for restful nocturnal sleep.',
-  totalDurationSeconds: 2100,
+  description: '24-minute evening guided delta-wave restoration for restful nocturnal sleep.',
+  totalDurationSeconds: 1451,
   phases: [
     {
       id: 'nidra-sleep-session',
       type: 'meditation',
       label: 'Deep Sleep Wave (Guided)',
-      durationSeconds: 2100,
+      durationSeconds: 1451,
       description: 'Prepare for bed, close your eyes, and allow consciousness to dissolve.',
       audio: { file: '/audio/yoga-nidra/sleep_wave.mpeg', category: 'custom', playOnce: true },
     },

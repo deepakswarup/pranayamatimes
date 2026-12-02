@@ -13,7 +13,7 @@ export const ARTICLES: Article[] = [
     featuredImage: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80",
     tags: ["Pranayama", "Neuroscience", "Vagus Nerve", "Autonomic Health"],
     author: {
-      name: "Still Mountain Editorial Faculty",
+      name: "Pranayama Times Editorial Team",
       role: "Breath Science & Research",
       avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
     },
@@ -57,7 +57,7 @@ When practitioners count seconds mentally, a subtle cognitive layer remains acti
     featuredImage: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=1200&q=80",
     tags: ["Kapalbhati", "Witness Phase", "Stillness", "Kevala Kumbhaka"],
     author: {
-      name: "Still Mountain Editorial Faculty",
+      name: "Pranayama Times Editorial Team",
       role: "Classical Pranayama Faculty",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
     },
@@ -99,7 +99,7 @@ During this witness phase, do not rush to take a deep breath until the body orga
     featuredImage: "https://images.unsplash.com/photo-1545389336-cf090694435e?auto=format&fit=crop&w=1200&q=80",
     tags: ["Yoga Nidra", "Somatic Rest", "Brain Waves", "Nervous System"],
     author: {
-      name: "Still Mountain Editorial Faculty",
+      name: "Pranayama Times Editorial Team",
       role: "Somatics & Restorative Yoga",
       avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80",
     },
@@ -134,7 +134,7 @@ A 20–30 minute guided Yoga Nidra session practiced in the afternoon or before 
     featuredImage: "https://images.unsplash.com/photo-1512438248247-f0f2a5a8b7f0?auto=format&fit=crop&w=1200&q=80",
     tags: ["Nadi Shodhana", "Autonomic Balance", "Nasal Cycle", "Pranayama"],
     author: {
-      name: "Still Mountain Editorial Faculty",
+      name: "Pranayama Times Editorial Team",
       role: "Classical Pranayama Faculty",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
     },
@@ -164,7 +164,7 @@ By practicing Nadi Shodhana (Alternate Nostril Breathing) intentionally, you art
     featuredImage: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=1200&q=80",
     tags: ["Ujjayi", "Vagal Tone", "Ocean Breath", "Heart Rate Variability"],
     author: {
-      name: "Still Mountain Editorial Faculty",
+      name: "Pranayama Times Editorial Team",
       role: "Breath Science & Research",
       avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
     },
@@ -194,7 +194,7 @@ Furthermore, the soft, rhythmic oceanic resonance acts as an auditory anchor, ke
     featuredImage: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80",
     tags: ["Bhramari", "Nitric Oxide", "Acoustics", "Stress Relief"],
     author: {
-      name: "Still Mountain Editorial Faculty",
+      name: "Pranayama Times Editorial Team",
       role: "Somatics & Restorative Yoga",
       avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80",
     },

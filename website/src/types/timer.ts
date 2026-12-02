@@ -49,6 +49,13 @@ export interface SessionRecord {
   totalPhases: number;
 }
 
+export interface BellOption {
+  id: string;
+  title: string;
+  subtitle: string;
+  file: string;
+}
+
 export interface AppSettings {
   muteTechniqueNames: boolean;
   muteAllAudio: boolean;

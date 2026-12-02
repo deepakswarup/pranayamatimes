@@ -1,6 +1,6 @@
 import { Article } from "@/types";
 import { ARTICLES } from "@/data/articles";
-import { fetchWP, decodeHtmlEntities, stripHtml, calculateReadingTime, formatWpDate } from "./client";
+import { fetchWP, decodeHtmlEntities, stripHtml, sanitizeEditorialHtml, calculateReadingTime, formatWpDate } from "./client";
 
 export interface WpPostItem {
   id: number;
@@ -45,14 +45,14 @@ const DEFAULT_AVATARS = [
   "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
 ];
 
-// Topics explicitly excluded from Still Mountain Pranayama editorial publication
+// Topics explicitly excluded from Pranayama Times editorial publication
 const EXCLUDED_TOPIC_REGEX = /\b(fertility|infertility|conception|pregnancy|sexual|libido|aphrodisiac|vajikarana|erectile|postpartum|pcos|menstrual)\b/i;
 
 /**
  * Clean & validate author name — prevents email addresses, usernames, or admin handles
  */
 function sanitizeAuthorName(rawName?: string): string {
-  if (!rawName) return "Still Mountain Editorial Faculty";
+  if (!rawName) return "Pranayama Times Editorial Team";
   const trimmed = rawName.trim();
   if (
     trimmed.includes("@") ||
@@ -61,7 +61,7 @@ function sanitizeAuthorName(rawName?: string): string {
     trimmed.toLowerCase() === "root" ||
     trimmed.length < 2
   ) {
-    return "Still Mountain Editorial Faculty";
+    return "Pranayama Times Editorial Team";
   }
   return decodeHtmlEntities(trimmed);
 }
@@ -106,18 +106,20 @@ export function normalizeWpPost(item: WpPostItem, index: number = 0): Article {
     publishedAt = "Recent Publication";
   }
 
+  const sanitizedContent = sanitizeEditorialHtml(rawContent);
+
   return {
     id: String(item.id),
     slug: item.slug,
     title: decodeHtmlEntities(item.title?.rendered || "Untitled Article"),
-    excerpt: decodeHtmlEntities(stripHtml(rawExcerpt)) || "Read this essay from Still Mountain Sanctuary.",
-    content: rawContent || `<p>${decodeHtmlEntities(stripHtml(rawExcerpt))}</p>`,
+    excerpt: decodeHtmlEntities(stripHtml(rawExcerpt)) || "Read this essay from Pranayama Times.",
+    content: sanitizedContent || `<p>${decodeHtmlEntities(stripHtml(rawExcerpt))}</p>`,
     publishedAt,
     readingTime: calculateReadingTime(rawContent || rawExcerpt),
     category: categoryName,
     author: {
       name: authorName,
-      role: "Still Mountain Faculty",
+      role: "Pranayama Times Editorial Team",
       avatar: avatarUrl,
     },
     featuredImage,

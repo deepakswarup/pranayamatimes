@@ -12,7 +12,7 @@ export const EVENTS: Event[] = [
     category: "Community Meditation",
     capacity: "500 Virtual Seats",
     description:
-      "Join the Still Mountain global family for a synchronized full moon evening practice. We will move together through the 35-Minute Classical Set followed by 108 rounds of Om chanting and a deep collective silence.",
+      "Join our global community for a synchronized full moon evening practice. We will move together through the 35-Minute Classical Set followed by 108 rounds of Om chanting and a deep collective silence.",
     rsvpUrl: "#rsvp-event-1"
   },
   {
@@ -21,7 +21,7 @@ export const EVENTS: Event[] = [
     title: "Foundations of Yogic Locks (Bandhas) Masterclass",
     date: "November 08, 2026",
     time: "10:00 – 12:30 IST",
-    location: "Main Sanctuary Hall, SMWR",
+    location: "Main Practice Hall, Himalayas",
     isOnline: false,
     category: "In-Person Workshop",
     capacity: "35 Practitioners",

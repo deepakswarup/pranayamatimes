@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Play,
+  Square,
   VolumeX,
   SlidersHorizontal,
   Music,
@@ -11,7 +12,8 @@ import {
   Trash2,
   CheckCircle2,
 } from 'lucide-react';
-import { AppSettings } from '@/types/timer';
+import { AppSettings, BellOption } from '@/types/timer';
+import { MEDITATION_BELL_OPTIONS } from '@/data/routines';
 import { webAudioPlayer } from '@/lib/timer/webAudioPlayer';
 import {
   backgroundAudioCache,
@@ -25,27 +27,6 @@ interface AppSettingsScreenProps {
   onBack: () => void;
 }
 
-const BELL_OPTIONS: { id: string; title: string; subtitle: string; file: string }[] = [
-  {
-    id: 'bell-1',
-    title: 'Bell 1 — Clear Temple Chime',
-    subtitle: 'Gentle acoustic brass chime with clear sustained decay (Default)',
-    file: '/audio/bell-1.mp3',
-  },
-  {
-    id: 'gong-1',
-    title: 'Gong 1 — Resonant Tibetan Singing Bowl',
-    subtitle: 'Medium acoustic bronze gong with rich harmonic overtones',
-    file: '/audio/gong-1.mp3',
-  },
-  {
-    id: 'gong-2',
-    title: 'Gong 2 — Deep Grounding Temple Gong',
-    subtitle: 'Deep, warm low-frequency reverberation for centering awareness',
-    file: '/audio/gong-2.mp3',
-  },
-];
-
 export function AppSettingsScreen({
   settings,
   onUpdateSettings,
@@ -56,6 +37,7 @@ export function AppSettingsScreen({
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [clearNotice, setClearNotice] = useState<string | null>(null);
+  const previewTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load offline storage size on mount
   useEffect(() => {
@@ -65,6 +47,10 @@ export function AppSettingsScreen({
     });
     return () => {
       active = false;
+      if (previewTimerRef.current) {
+        clearTimeout(previewTimerRef.current);
+      }
+      webAudioPlayer.stop();
     };
   }, []);
 
@@ -113,21 +99,33 @@ export function AppSettingsScreen({
     });
   };
 
-  const handlePreview = (sound: typeof BELL_OPTIONS[0]) => {
-    setPreviewingId(sound.id);
-    webAudioPlayer.playPhaseAudio(
-      {
-        id: 'preview',
-        type: 'witness',
-        label: sound.title,
-        durationSeconds: 0,
-        audio: { file: sound.file, category: 'bell', playOnce: true },
-      },
-      { ...settings, muteAllAudio: false }
-    );
-    setTimeout(() => {
+  const handlePreview = (sound: BellOption) => {
+    // If the clicked sound is currently playing, clicking again stops it
+    if (previewingId === sound.id) {
+      webAudioPlayer.stop();
+      if (previewTimerRef.current) {
+        clearTimeout(previewTimerRef.current);
+        previewTimerRef.current = null;
+      }
       setPreviewingId(null);
-    }, 2500);
+      return;
+    }
+
+    // Stop any previous sound and clear pending timer before playing another sound
+    webAudioPlayer.stop();
+    if (previewTimerRef.current) {
+      clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+
+    setPreviewingId(sound.id);
+    webAudioPlayer.previewBellSound(sound.file);
+
+    // Reset preview active state after 3.2 seconds
+    previewTimerRef.current = setTimeout(() => {
+      setPreviewingId(null);
+      previewTimerRef.current = null;
+    }, 3200);
   };
 
   const isAutoCacheEnabled = settings.autoCacheAudio !== false;
@@ -332,21 +330,22 @@ export function AppSettingsScreen({
             </div>
           </div>
 
-          {/* Section: Witness Transition Bell */}
+          {/* Section: Meditation Bell Selection */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Music className="w-4 h-4 text-[#82947A]" />
               <h3 className="font-sans font-bold text-base text-[#1A2D25] uppercase tracking-wider text-xs">
-                Witness Transition Instrument
+                Meditation Bell Sound
               </h3>
             </div>
             <p className="text-xs text-[#355245] leading-relaxed">
-              Select the authentic sacred sound played during transitions into Normal Breath / Witness phases.
+              Select your preferred sacred sound for breath transitions, witness pauses, and practice completion chimes.
             </p>
 
             <div className="space-y-3 pt-1">
-              {BELL_OPTIONS.map((bell) => {
+              {MEDITATION_BELL_OPTIONS.map((bell) => {
                 const isSelected = (settings.witnessSoundId || 'bell-1') === bell.id;
+                const isPreviewing = previewingId === bell.id;
 
                 return (
                   <div
@@ -358,7 +357,7 @@ export function AppSettingsScreen({
                         : 'bg-[#FAF7F2] border-[#D6C6A5]/80 hover:bg-[#F5F0E6]'
                     }`}
                   >
-                    <div className="flex items-center gap-4 pr-3">
+                    <div className="flex items-center gap-4 pr-3 min-w-0">
                       {/* Radio Circle */}
                       <div
                         className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ${
@@ -372,10 +371,17 @@ export function AppSettingsScreen({
                         )}
                       </div>
 
-                      <div className="space-y-0.5">
-                        <span className="font-sans font-bold text-sm sm:text-base text-[#1A2D25] block">
-                          {bell.title}
-                        </span>
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-sans font-bold text-sm sm:text-base text-[#1A2D25] block">
+                            {bell.title}
+                          </span>
+                          {isSelected && (
+                            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#B97755]/15 text-[#B97755]">
+                              Selected
+                            </span>
+                          )}
+                        </div>
                         <span className="text-xs text-[#355245] block">
                           {bell.subtitle}
                         </span>
@@ -385,18 +391,28 @@ export function AppSettingsScreen({
                     {/* Preview Button */}
                     <button
                       type="button"
+                      aria-label={isPreviewing ? `Stop previewing ${bell.title}` : `Preview ${bell.title}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         handlePreview(bell);
                       }}
-                      className="shrink-0 bg-white hover:bg-[#EDE8DC] active:scale-95 border border-[#D6C6A5] text-[#263F35] text-xs font-semibold px-3.5 py-2 rounded-2xl flex items-center gap-1.5 shadow-2xs transition-all"
+                      className={`shrink-0 active:scale-95 border text-xs font-semibold px-3.5 py-2 rounded-2xl flex items-center gap-1.5 shadow-2xs transition-all ${
+                        isPreviewing
+                          ? 'bg-[#B97755]/10 border-[#B97755] text-[#B97755]'
+                          : 'bg-white hover:bg-[#EDE8DC] border-[#D6C6A5] text-[#263F35]'
+                      }`}
                     >
-                      <Play
-                        className={`w-3.5 h-3.5 ${
-                          previewingId === bell.id ? 'text-[#B97755] animate-pulse' : 'text-[#263F35]'
-                        }`}
-                      />
-                      <span>Preview</span>
+                      {isPreviewing ? (
+                        <>
+                          <Square className="w-3.5 h-3.5 text-[#B97755] fill-current animate-pulse" />
+                          <span>Stop</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5 text-[#263F35] fill-current" />
+                          <span>Preview</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 );

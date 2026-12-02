@@ -28,6 +28,38 @@ export function decodeHtmlEntities(text: string): string {
 }
 
 /**
+ * Sanitize external WordPress HTML before injecting via dangerouslySetInnerHTML.
+ * Strips executable elements, inline event handlers, and javascript:/data: URIs.
+ */
+export function sanitizeEditorialHtml(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/<(script|iframe|object|embed|svg|style|form|input|button|textarea|select|meta|link|base)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|iframe|object|embed|svg|style|form|input|button|textarea|select|meta|link|base)[^>]*\/?>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript|data:text\/html)[^"']*\2/gi, '$1="#"')
+    .trim();
+}
+
+/**
+ * Validate external HTTP/HTTPS URLs safely.
+ */
+export function sanitizeExternalUrl(rawUrl: string | undefined, fallback: string = "/contact"): string {
+  if (!rawUrl || typeof rawUrl !== "string") return fallback;
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // Fallback
+  }
+  return fallback;
+}
+
+/**
  * Strip HTML tags from a string (useful for clean excerpts and SEO meta descriptions)
  */
 export function stripHtml(html: string): string {
@@ -83,6 +115,7 @@ export async function fetchWP<T>(
 
     const res = await fetch(url.toString(), {
       next: { revalidate },
+      signal: AbortSignal.timeout(8000),
       headers: {
         Accept: "application/json",
       },

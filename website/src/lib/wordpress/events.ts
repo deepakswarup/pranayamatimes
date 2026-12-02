@@ -1,6 +1,6 @@
 import { Event } from "@/types";
 import { EVENTS } from "@/data/events";
-import { fetchWP, decodeHtmlEntities, stripHtml, formatWpDate } from "./client";
+import { fetchWP, decodeHtmlEntities, stripHtml, sanitizeExternalUrl, formatWpDate } from "./client";
 
 export interface WpCourseItem {
   id: number;
@@ -16,11 +16,11 @@ export interface WpCourseItem {
  * Normalize raw WordPress Course/Workshop into frontend Event model
  */
 export function normalizeWpCourse(item: WpCourseItem): Event {
-  const title = decodeHtmlEntities(item.title?.rendered || "Still Mountain Course / Masterclass");
+  const title = decodeHtmlEntities(item.title?.rendered || "Pranayama Course / Masterclass");
   const rawContent = item.content?.rendered || item.excerpt?.rendered || "";
   const cleanDescription =
     decodeHtmlEntities(stripHtml(rawContent)) ||
-    "An in-depth experiential masterclass and educational study with Still Mountain resident and visiting teachers.";
+    "An in-depth experiential masterclass and educational study with Pranayama Times teachers and practitioners.";
 
   return {
     id: String(item.id),
@@ -32,7 +32,7 @@ export function normalizeWpCourse(item: WpCourseItem): Event {
     isOnline: true,
     category: "Online Course & Workshop",
     description: cleanDescription,
-    rsvpUrl: item.link || "/contact",
+    rsvpUrl: sanitizeExternalUrl(item.link, "/contact"),
     capacity: "Limited to 50 Live Attendees",
   };
 }

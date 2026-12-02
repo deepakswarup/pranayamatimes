@@ -5,7 +5,7 @@ import { TimerAppShell } from '@/components/timer-app/TimerAppShell';
 export const metadata: Metadata = {
   title: 'Pranayama Timer — Dedicated Breathing & Yoga Nidra Application',
   description:
-    'Distraction-free classical pranayama breathing timer and guided yoga nidra audio by Still Mountain.',
+    'Distraction-free classical pranayama breathing timer and guided yoga nidra audio.',
   robots: {
     index: false,
     follow: false,

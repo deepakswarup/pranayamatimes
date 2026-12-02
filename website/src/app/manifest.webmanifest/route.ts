@@ -9,7 +9,7 @@ export async function GET() {
     id: 'pranayama-times',
     name: 'Pranayama Times',
     short_name: 'Pranayama Times',
-    description: 'Classical pranayama breathing timer and guided yoga nidra by Still Mountain.',
+    description: 'Classical pranayama breathing timer and guided yoga nidra application.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

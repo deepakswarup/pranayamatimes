@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Still Mountain Pranayama",
-  description: "Privacy policy for Still Mountain Pranayama platform and breathing timer application.",
+  title: "Privacy Policy — Pranayama Times",
+  description: "Privacy policy for Pranayama Times platform and breathing timer application.",
 };
 
 export default function PrivacyPage() {
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           1. Core Privacy Philosophy
         </h2>
         <p>
-          Still Mountain Pranayama is designed to be a contemplative digital sanctuary. You can read our educational journal and use the online Pranayama Timer without creating an account or providing any personal identifying information.
+          Pranayama Times is designed to be a contemplative digital sanctuary. You can read our educational journal and use the online Pranayama Timer without creating an account or providing any personal identifying information.
         </p>
 
         <h2 className="font-serif font-bold text-xl text-[#263F35]">
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
           5. Voluntary Newsletter & Dispatch
         </h2>
         <p>
-          If you choose to submit your email address for the Still Mountain Dispatch, your email is gathered solely for communicating upcoming retreats, contemplative essays, and platform updates. We do not sell, rent, or trade email addresses to commercial third parties. You may unsubscribe at any time.
+          If you choose to submit your email address for the Pranayama Times Dispatch, your email is gathered solely for communicating contemplative essays, breathing protocols, and platform updates. We do not sell, rent, or trade email addresses to commercial third parties. You may unsubscribe at any time.
         </p>
 
         <h2 className="font-serif font-bold text-xl text-[#263F35]">
@@ -83,14 +83,13 @@ export default function PrivacyPage() {
         </p>
 
         <h2 className="font-serif font-bold text-xl text-[#263F35]">
-          8. Contact & Institutional Inquiries
+          8. Contact & Privacy Inquiries
         </h2>
         <p>
-          Still Mountain Pranayama is operated under Still Mountain Wellness Retreat (SMWR). For institutional inquiries regarding data practices or our physical retreat sanctuary, visit{" "}
-          <a href="https://smwr.org" className="text-[#263F35] underline font-medium" target="_blank" rel="noopener noreferrer">
-            smwr.org
-          </a>{" "}
-          or contact us through our official retreat desk.
+          Pranayama Times is an independent digital publication and timer platform. For privacy inquiries or questions regarding our data practices, please contact us at{" "}
+          <a href="mailto:privacy@pranayamatimes.org" className="text-[#263F35] underline font-medium">
+            privacy@pranayamatimes.org
+          </a>.
         </p>
       </div>
     </div>

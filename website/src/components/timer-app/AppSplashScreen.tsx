@@ -68,7 +68,7 @@ export function AppSplashScreen({ onFinish }: AppSplashScreenProps) {
           <div className="w-28 h-28 relative flex items-center justify-center">
             <Image
               src="/images/still-mountain-logo.png"
-              alt="Still Mountain Identity"
+              alt="Pranayama Times Identity"
               width={100}
               height={100}
               className="object-contain"

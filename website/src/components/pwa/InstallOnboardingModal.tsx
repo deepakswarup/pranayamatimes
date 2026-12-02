@@ -154,7 +154,7 @@ export function InstallOnboardingModal() {
               <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EDE8DC] border border-[#D6C6A5] flex items-center justify-center p-2.5 shadow-2xs">
                 <Image
                   src="/images/still-mountain-logo.png"
-                  alt="Still Mountain Logo"
+                  alt="Pranayama Times Logo"
                   width={34}
                   height={34}
                   className="object-contain"

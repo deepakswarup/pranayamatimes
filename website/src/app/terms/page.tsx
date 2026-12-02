@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Terms of Practice — Still Mountain Pranayama",
-  description: "Terms of practice and educational disclaimer for Still Mountain Pranayama platform.",
+  title: "Terms of Practice — Pranayama Times",
+  description: "Terms of practice and educational disclaimer for Pranayama Times platform.",
 };
 
 export default function TermsPage() {
@@ -65,7 +65,7 @@ export default function TermsPage() {
           5. Intellectual Property
         </h2>
         <p>
-          All editorial essays, graphic identity marks, visual designs, and routine architectures are the intellectual property of Still Mountain Wellness Retreat and Still Mountain Pranayama.
+          All editorial essays, graphic identity marks, visual designs, and routine architectures are the intellectual property of Pranayama Times.
         </p>
       </div>
     </div>

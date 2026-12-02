@@ -1,12 +1,12 @@
 import React from "react";
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
-import { MapPin, Mail, Clock, ArrowUpRight, HelpCircle } from "lucide-react";
+import { MapPin, Mail, Clock, HelpCircle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Contact & Inquiries — Still Mountain Pranayama",
+  title: "Contact & Inquiries — Pranayama Times",
   description:
-    "Get in touch for questions regarding our digital pranayama platform, breathing sequences, or connection with Still Mountain Wellness Retreat.",
+    "Get in touch for questions regarding our digital pranayama platform, breathing sequences, or educational resources.",
 };
 
 const FAQS = [
@@ -19,8 +19,8 @@ const FAQS = [
     a: "Open the practice page or PWA link in Safari (iOS) or Chrome (Android), tap Share or Menu, and choose 'Add to Home Screen'. It runs in full-screen standalone mode with offline support."
   },
   {
-    q: "How does this platform connect with Still Mountain Wellness Retreat?",
-    a: "This platform is the dedicated digital pranayama learning and timer application of Still Mountain Wellness Retreat (SMWR). In-person retreats and residential programs are hosted at smwr.org."
+    q: "Do I need prior experience with breathwork or meditation?",
+    a: "Not at all. Pranayama Times is designed for practitioners of all experience levels, from gentle diaphragmatic breathing to advanced classical retentions. Start gently without force."
   },
   {
     q: "Can beginners practice the 35-minute sequence?",
@@ -35,13 +35,13 @@ export default function ContactPage() {
       <div className="max-w-3xl space-y-4">
         <div className="inline-flex items-center gap-2 bg-[#FAF7F2] text-[#263F35] border border-[#D6C6A5] px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase">
           <Mail className="w-3.5 h-3.5 text-[#82947A]" />
-          <span>Sanctuary Office</span>
+          <span>Support &amp; Editorial Office</span>
         </div>
         <h1 className="font-serif font-bold text-4xl sm:text-5xl lg:text-6xl text-[#263F35] leading-tight">
           We Are Here to Support Your Practice.
         </h1>
         <p className="text-[#355245] text-lg sm:text-xl leading-relaxed font-normal">
-          Reach out with questions about conscious breathing, practice guidelines, or inquiries for the retreat center.
+          Reach out with questions about conscious breathing, practice guidelines, or feedback on our timer.
         </p>
       </div>
 
@@ -80,18 +80,6 @@ export default function ContactPage() {
                   <span>{siteConfig.contact.hours}</span>
                 </div>
               </div>
-            </div>
-
-            <div className="pt-4 border-t border-[#D6C6A5]/50">
-              <a
-                href={siteConfig.orgUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#263F35] hover:text-[#82947A] transition-colors"
-              >
-                <span>Visit Main Organization Website: smwr.org</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
             </div>
           </div>
         </div>

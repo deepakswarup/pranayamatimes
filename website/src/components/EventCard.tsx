@@ -1,6 +1,7 @@
 import React from "react";
+import Link from "next/link";
 import { Event } from "@/types";
-import { Calendar, Clock, MapPin, Globe, ArrowUpRight } from "lucide-react";
+import { Calendar, Clock, MapPin, Globe, ArrowRight } from "lucide-react";
 
 interface Props {
   event: Event;
@@ -57,15 +58,13 @@ export const EventCard: React.FC<Props> = ({ event }) => {
             {event.capacity}
           </span>
         )}
-        <a
-          href="https://smwr.org"
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href="/contact"
           className="inline-flex items-center gap-2 bg-[#263F35] hover:bg-[#1A2D25] text-[#FAF7F2] px-5 py-2.5 rounded-xl font-medium text-xs shadow-xs transition-colors"
         >
-          <span>Register on smwr.org</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-[#D6C6A5]" />
-        </a>
+          <span>Register Interest</span>
+          <ArrowRight className="w-3.5 h-3.5 text-[#D6C6A5]" />
+        </Link>
       </div>
     </div>
   );

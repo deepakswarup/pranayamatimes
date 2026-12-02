@@ -1,5 +1,16 @@
 import { Phase, AppSettings } from '@/types/timer';
 import { getCachedAudioBlobUrl, backgroundAudioCache } from '@/lib/storage/offlineAudio';
+import { getBellSoundFile } from '@/data/routines';
+
+export interface StreamingAudioCallbacks {
+  onPlaybackStarted?: () => void;
+  onMetadata?: (durationSeconds: number) => void;
+  onProgress?: (currentTimeSeconds: number, durationSeconds: number) => void;
+  onPlayStateChange?: (isPlaying: boolean) => void;
+  onEnded?: () => void;
+  onAutoplayBlocked?: () => void;
+  onError?: (errorMessage: string) => void;
+}
 
 class WebAudioPlayer {
   private audioContext: AudioContext | null = null;
@@ -197,6 +208,12 @@ class WebAudioPlayer {
       return;
     }
 
+    // Resolve meditation bell & completion chimes according to practitioner's selected bell setting
+    let targetFile = audioConfig.file;
+    if (phase.id !== 'preview' && (audioConfig.category === 'bell' || audioConfig.category === 'ending')) {
+      targetFile = getBellSoundFile(settings?.witnessSoundId);
+    }
+
     this.stop();
 
     const ctx = this.getAudioContext();
@@ -207,9 +224,9 @@ class WebAudioPlayer {
 
     try {
       // Short cue: Try to play decoded buffer for instant zero-latency precision
-      let buffer = this.bufferCache.get(audioConfig.file);
+      let buffer = this.bufferCache.get(targetFile);
       if (!buffer) {
-        buffer = (await this.preloadBuffer(audioConfig.file)) || undefined;
+        buffer = (await this.preloadBuffer(targetFile)) || undefined;
       }
 
       if (buffer) {
@@ -226,7 +243,7 @@ class WebAudioPlayer {
       }
 
       // Fallback for short audio
-      const audioEl = new Audio(audioConfig.file);
+      const audioEl = new Audio(targetFile);
       audioEl.volume = 0.85;
       this.activeStreamingAudio = audioEl;
       await audioEl.play();
@@ -237,19 +254,63 @@ class WebAudioPlayer {
   }
 
   /**
+   * Preview a meditation bell sound in isolation without affecting timers or routine state.
+   * Stops any in-flight preview or audio immediately.
+   */
+  public async previewBellSound(fileUrl: string): Promise<void> {
+    this.stop();
+
+    const ctx = this.getAudioContext();
+    if (!ctx) {
+      this.playSynthesizedChime(528);
+      return;
+    }
+
+    try {
+      let buffer = this.bufferCache.get(fileUrl);
+      if (!buffer) {
+        buffer = (await this.preloadBuffer(fileUrl)) || undefined;
+      }
+
+      if (buffer) {
+        const source = ctx.createBufferSource();
+        const gainNode = ctx.createGain();
+        source.buffer = buffer;
+        gainNode.gain.setValueAtTime(0.85, ctx.currentTime);
+        source.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        this.activeSourceNode = source;
+        source.start();
+        return;
+      }
+
+      const audioEl = new Audio(fileUrl);
+      audioEl.volume = 0.85;
+      this.activeStreamingAudio = audioEl;
+      await audioEl.play();
+    } catch {
+      this.playSynthesizedChime(528);
+    }
+  }
+
+  /**
    * HTML5 Audio streaming pipeline for long-form sessions (Yoga Nidra).
    * - Checks offline CacheStorage first for instant 0ms local playback.
    * - Falls back to progressive HTTP Range streaming with < 1s startup.
+   * - Emits duration metadata, live progress, play/pause, and strict ended lifecycle events.
    * - Enforces single active instance and ignores aborted/stale requests.
    */
   public async playStreamingAudio(
     fileUrl: string,
     settings?: AppSettings,
-    onPlaybackStarted?: () => void
+    callbacksOrOnStarted?: StreamingAudioCallbacks | (() => void),
+    initialOffsetSeconds: number = 0
   ): Promise<void> {
-    if (settings?.muteAllAudio) {
-      return;
-    }
+    const callbacks: StreamingAudioCallbacks =
+      typeof callbacksOrOnStarted === 'function'
+        ? { onPlaybackStarted: callbacksOrOnStarted }
+        : callbacksOrOnStarted || {};
 
     // Synchronously stop any active playback
     this.stop();
@@ -276,6 +337,10 @@ class WebAudioPlayer {
         // Fall back to direct fileUrl stream
       }
 
+      if (requestId !== this.currentPlayId) {
+        return;
+      }
+
       // 2. Instantiate and configure managed HTML5 Audio element
       const audio = new Audio();
       audio.preload = 'auto';
@@ -283,9 +348,79 @@ class WebAudioPlayer {
       audio.volume = 0.9;
       audio.muted = this.isMuted || !!settings?.muteAllAudio;
 
+      let pendingSeekApplied = false;
+      let startedNotified = false;
+
+      const emitMetadata = () => {
+        if (requestId !== this.currentPlayId) return;
+        const dur = audio.duration;
+        if (Number.isFinite(dur) && dur > 0) {
+          if (
+            !pendingSeekApplied &&
+            initialOffsetSeconds > 0 &&
+            initialOffsetSeconds < dur - 1
+          ) {
+            pendingSeekApplied = true;
+            try {
+              audio.currentTime = initialOffsetSeconds;
+            } catch {
+              // Ignore seek errors on unbuffered streams
+            }
+          }
+          callbacks.onMetadata?.(dur);
+        }
+      };
+
+      const notifyStartedOnce = () => {
+        if (requestId !== this.currentPlayId || startedNotified) return;
+        startedNotified = true;
+        callbacks.onPlaybackStarted?.();
+      };
+
+      audio.addEventListener('loadedmetadata', emitMetadata);
+      audio.addEventListener('durationchange', emitMetadata);
+
+      audio.addEventListener('timeupdate', () => {
+        if (requestId !== this.currentPlayId) return;
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+        callbacks.onProgress?.(audio.currentTime || 0, dur);
+      });
+
+      audio.addEventListener('play', () => {
+        if (requestId !== this.currentPlayId) return;
+        callbacks.onPlayStateChange?.(true);
+      });
+
+      audio.addEventListener('playing', () => {
+        if (requestId !== this.currentPlayId) return;
+        callbacks.onPlayStateChange?.(true);
+        notifyStartedOnce();
+      });
+
+      audio.addEventListener('pause', () => {
+        if (requestId !== this.currentPlayId) return;
+        if (!audio.ended) {
+          callbacks.onPlayStateChange?.(false);
+        }
+      });
+
+      audio.addEventListener('ended', () => {
+        if (requestId !== this.currentPlayId) return;
+        callbacks.onPlayStateChange?.(false);
+        callbacks.onEnded?.();
+      });
+
       // Buffer priority: If live playback stalls/buffers, deprioritize background caching
       audio.addEventListener('waiting', () => {
+        if (requestId !== this.currentPlayId) return;
         backgroundAudioCache.pauseOrCancel(fileUrl);
+      });
+
+      audio.addEventListener('error', () => {
+        if (requestId !== this.currentPlayId) return;
+        if (!audio.getAttribute('src')) return;
+        callbacks.onPlayStateChange?.(false);
+        callbacks.onError?.('Unable to stream or decode audio file.');
       });
 
       this.activeStreamingAudio = audio;
@@ -294,15 +429,42 @@ class WebAudioPlayer {
       await audio.play();
 
       if (requestId === this.currentPlayId) {
-        onPlaybackStarted?.();
+        emitMetadata();
+        notifyStartedOnce();
       }
     } catch (err: unknown) {
+      if (requestId !== this.currentPlayId) return;
       if (err instanceof Error && err.name === 'AbortError') {
         // Play request was superseded or aborted by user
         return;
       }
+      if (err instanceof Error && err.name === 'NotAllowedError') {
+        callbacks.onPlayStateChange?.(false);
+        callbacks.onAutoplayBlocked?.();
+        return;
+      }
       console.warn('[WebAudioPlayer] Streaming audio failed to start:', err);
+      callbacks.onPlayStateChange?.(false);
+      callbacks.onError?.('Unable to start guided audio.');
     }
+  }
+
+  public getStreamingPlaybackState(): {
+    currentTime: number;
+    duration: number;
+    paused: boolean;
+    ended: boolean;
+    hasError: boolean;
+  } | null {
+    const audio = this.activeStreamingAudio;
+    if (!audio || !audio.getAttribute('src')) return null;
+    return {
+      currentTime: audio.currentTime || 0,
+      duration: Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0,
+      paused: audio.paused,
+      ended: audio.ended,
+      hasError: !!audio.error,
+    };
   }
 
   public pauseStreamingAudio(): void {
@@ -315,12 +477,32 @@ class WebAudioPlayer {
     }
   }
 
-  public resumeStreamingAudio(): void {
-    if (this.activeStreamingAudio && this.activeStreamingAudio.paused) {
-      this.activeStreamingAudio.play().catch((err) => {
-        if (err instanceof Error && err.name === 'AbortError') return;
-        console.warn('[WebAudioPlayer] Streaming resume failed:', err);
-      });
+  public resetStreamingAudio(): void {
+    if (this.activeStreamingAudio) {
+      try {
+        this.activeStreamingAudio.pause();
+        this.activeStreamingAudio.currentTime = 0;
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  public async resumeStreamingAudio(): Promise<boolean> {
+    const audio = this.activeStreamingAudio;
+    if (!audio || !audio.getAttribute('src') || audio.error) {
+      return false;
+    }
+    if (!audio.paused && !audio.ended) {
+      return true;
+    }
+    try {
+      await audio.play();
+      return true;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return false;
+      console.warn('[WebAudioPlayer] Streaming resume failed:', err);
+      return false;
     }
   }
 }

@@ -22,10 +22,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const article = await getPostBySlug(slug);
-  if (!article) return { title: "Article Not Found | Still Mountain" };
+  if (!article) return { title: "Article Not Found | Pranayama Times" };
 
   return {
-    title: `${article.title} — Still Mountain Journal`,
+    title: `${article.title} — Pranayama Times Journal`,
     description: article.excerpt,
     openGraph: {
       title: article.title,
@@ -103,7 +103,7 @@ export default async function ArticleDetailPage({ params }: Props) {
                 {article.author.name}
               </span>
               <span className="text-xs text-[#82947A] block">
-                {article.author.role} &bull; Still Mountain Faculty
+                {article.author.role} &bull; Pranayama Times
               </span>
             </div>
           </div>

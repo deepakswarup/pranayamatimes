@@ -1,20 +1,3 @@
-export interface PranayamaPractice {
-  id: string;
-  name: string;
-  sanskritName: string;
-  englishName: string;
-  shortDescription: string;
-  fullDescription: string;
-  beginnerFriendly: boolean;
-  difficulty: "Beginner" | "Intermediate" | "All Levels";
-  durationMinutes: number;
-  image: string;
-  articleSlug?: string;
-  focus: string;
-  instructions: string[];
-  contraindications?: string;
-}
-
 export interface Article {
   id: string;
   slug: string;
@@ -33,15 +16,6 @@ export interface Article {
   tags: string[];
 }
 
-export interface PracticeFeature {
-  id: string;
-  title: string;
-  tagline: string;
-  description: string;
-  badge: string;
-  iconName: string;
-}
-
 export interface Retreat {
   id: string;
   slug: string;
@@ -49,12 +23,15 @@ export interface Retreat {
   tagline: string;
   description: string;
   dates: string;
+  upcomingDates?: string[];
   location: string;
   duration: string;
   spotsRemaining: number;
   price: string;
   featuredImage: string;
   category: 'silent' | 'intensive' | 'restorative' | 'seasonal';
+  categoryLabel?: string;
+  externalUrl?: string;
   highlights: string[];
   itinerary: {
     day: string;

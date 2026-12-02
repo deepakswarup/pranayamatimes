@@ -2,179 +2,182 @@ import { Retreat } from "@/types";
 
 export const RETREATS: Retreat[] = [
   {
-    id: "retreat-1",
-    slug: "silence-and-prana-intensive",
-    title: "Silence & Prana Intensive",
-    tagline: "5 Days of Immersion into Kumbhaka, Stillness, and the Silent Mountain",
+    id: "smwr-177",
+    slug: "advanced-art-of-breathwork-silent-retreat",
+    title: "Advanced: Art of Breathwork – Subtler Silent Retreat",
+    tagline: "Seven Days of Deepening Breathwork, Silence & Inner Stillness",
     category: "silent",
+    categoryLabel: "Breathwork",
+    externalUrl: "https://smwr.org/retreats/advanced-art-of-breathwork-silent-retreat/",
     description:
-      "A guided, noble-silence intensive designed for serious practitioners seeking to deepen their pranayama practice, stabilize subtle breath ratios, and establish unbroken inner stillness amidst the crisp mountain sanctuary.",
-    dates: "October 18 – 22, 2026",
-    location: "Still Mountain Retreat Valley, Himachal",
-    duration: "5 Days / 4 Nights",
-    spotsRemaining: 6,
-    price: "INR 28,500",
-    featuredImage: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1600&q=80",
+      "Having witnessed your dedication and progress during foundational retreats, step into a quiet week of deep pranayama ratios, continuous contemplative practice, and silent immersion.",
+    dates: "Dec 9 - Dec 15, 2026",
+    upcomingDates: ["Dec 9 - Dec 15, 2026"],
+    location: "California Hot Springs, CA",
+    duration: "7 Days / 6 Nights",
+    spotsRemaining: 5,
+    price: "From $900 – $3,800",
+    featuredImage: "https://smwr.org/wp-content/uploads/2026/07/20190808_161559-scaled-1024x768.jpg",
     highlights: [
-      "Guided 6-stage classical Pranayama sets daily",
-      "Full noble silence (Mauna) throughout the intensive",
-      "Evening Yoga Nidra and sound bath integration",
-      "Sattvic organic meals prepared with fresh mountain herbs",
-      "One-on-one breath posture and bandha alignment check"
+      "Intensive daily progressive classical Pranayama sessions",
+      "Extended noble silence (Mauna) across 230+ sanctuary acres",
+      "Evening guided relaxation and internal witness meditation",
+      "Sattvic plant-based meals prepared daily on site",
+      "Personal guidance to sustain a disciplined home practice"
     ],
     itinerary: [
       {
         day: "Day 1",
-        title: "Arrival, Grounding & Opening Circle",
+        title: "Arrival, Grounding & Entering Silence",
         schedule: [
-          "14:00 - Arrival, herbal tea & cottage check-in",
-          "16:30 - Orientation & Entering Noble Silence",
-          "17:30 - Evening Settle-in & Pranav Chanting",
-          "19:00 - Warm Sattvic Dinner",
-          "20:30 - Guided Yoga Nidra for Restful Sleep"
+          "15:00 - Arrival, check-in & mountain orientation",
+          "17:00 - Opening breathwork & intention setting",
+          "18:30 - Warm organic dinner",
+          "20:00 - Guided evening relaxation"
         ]
       },
       {
-        day: "Day 2 - 4",
-        title: "Deep Immersion & Ratio Refinement",
+        day: "Day 2 - 6",
+        title: "Deep Immersion & Breath Ratio Refinement",
         schedule: [
-          "05:45 - Temple Bell & Wake Up",
-          "06:15 - Morning 46-Minute Pranayama Sequence",
-          "08:00 - Mindful Herbal Breakfast",
-          "10:30 - Subtle Breath Philosophy & Kumbhaka Masterclass",
-          "13:00 - Light Lunch & Rest",
-          "16:00 - Afternoon Breath Awareness & Gentle Movement",
-          "17:30 - 60-Minute Sunset Practice & Meditation",
-          "19:00 - Nourishing Dinner",
-          "20:15 - Shavasana & Sound Resonance"
+          "06:00 - Dawn meditation & classical pranayama sequence",
+          "08:00 - Quiet nourishing breakfast",
+          "10:30 - Subtle breath philosophy & kumbhaka exploration",
+          "13:00 - Midday lunch & forest rest",
+          "16:30 - Afternoon breathwork & gentle asana",
+          "19:00 - Supper & evening silence"
         ]
       },
       {
-        day: "Day 5",
-        title: "Integration, Voice Restoration & Departure",
+        day: "Day 7",
+        title: "Integration & Carrying Practice Home",
         schedule: [
-          "06:00 - Final Dawn Practice & Dedication",
-          "08:00 - Breakfast & Breaking Silence",
-          "09:30 - Integration Circle: Sustaining Home Practice with the App",
-          "11:30 - Farewell & Departure"
+          "06:30 - Final dawn sadhana & dedication",
+          "09:00 - Integration breakfast & gentle closing",
+          "11:00 - Farewell & departure"
         ]
       }
     ],
     instructor: {
-      name: "Still Mountain Resident Teachers",
-      role: "Classical Yoga & Pranayama Faculty",
-      bio: "Dedicated practitioners steeped in Himalayan breath traditions, focusing on precision, safety, and authentic lineage preservation.",
+      name: "Still Mountain Resident Faculty",
+      role: "Breathwork & Contemplative Guides",
+      bio: "Dedicated practitioners guiding traditional pranayama, meditation, and deep nervous system rest at Still Mountain Wellness Retreat.",
       avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80"
     }
   },
   {
-    id: "retreat-2",
-    slug: "himalayan-breath-and-sound-journey",
-    title: "Autumn Himalayan Breath & Sound",
-    tagline: "Synchronizing Vital Breath with Acoustic Resonance",
+    id: "smwr-178",
+    slug: "new-years-art-of-breathwork-wellness-stress-reduction",
+    title: "New Year's Breathwork Retreat: 4 Days of Rest and Renewal",
+    tagline: "Begin the New Year Calm, Clear, and Rested",
     category: "intensive",
+    categoryLabel: "Breathwork",
+    externalUrl: "https://smwr.org/retreats/new-years-art-of-breathwork-wellness-stress-reduction/",
     description:
-      "Experience the synergy of high-altitude Himalayan pranayama and singing bowl acoustic immersion. Learn how subtle sound frequencies enhance breath retention and dissolve mental tension.",
-    dates: "November 12 – 16, 2026",
-    location: "Upper Ridge Sanctuary, SMWR",
+      "Welcome 2027 with four days of breathwork in the quiet of the Southern Sierra Nevada. Learn a gentle daily Pranayama practice for nervous system reset and lasting clarity.",
+    dates: "Dec 31, 2026 - Jan 3, 2027",
+    upcomingDates: ["Dec 31, 2026 - Jan 3, 2027"],
+    location: "California Hot Springs, CA",
     duration: "4 Days / 3 Nights",
-    spotsRemaining: 4,
-    price: "INR 24,000",
-    featuredImage: "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=1600&q=80",
+    spotsRemaining: 6,
+    price: "From $950 – $2,100",
+    featuredImage: "https://smwr.org/wp-content/uploads/2026/07/IMG_5900-Copy-1024x768.jpg",
     highlights: [
-      "Traditional Ujjayi, Bhramari & Nadi Shodhana exploration",
-      "Daily sound bath sessions with handcrafted Tibetan bowls",
-      "Forest walking meditation and conscious outdoor breathing",
-      "Guided digital detox in serene high-altitude valley"
+      "Daily Art of Breathwork & pranayama rhythm sessions",
+      "Year-end contemplation & grounded New Year intention",
+      "Unplug completely amidst peaceful Sierra Nevada pines",
+      "Fresh, nourishing vegetarian retreat meals"
     ],
     itinerary: [
       {
         day: "Day 1",
-        title: "Welcome & Sonic Grounding",
+        title: "Year-End Settling & Quiet Reflection",
         schedule: [
-          "15:00 - Check-in & Valley Welcome Drink",
-          "17:00 - Gentle Breath & Opening Singing Bowl Bath",
-          "19:30 - Fireside Community Dinner"
+          "15:00 - Sanctuary arrival & check-in",
+          "17:00 - Gentle grounding breathwork",
+          "19:00 - Warm New Year's Eve dinner & stillness"
         ]
       },
       {
         day: "Day 2 - 3",
-        title: "Breath Expansion & Deep Resonance",
+        title: "Breathwork Foundations & Deep Rest",
         schedule: [
-          "06:00 - Dawn Bhastrika & Kapalbhati Sequence",
-          "08:30 - Organic Valley Breakfast",
-          "11:00 - Sound & Frequency Workshop",
-          "17:00 - Evening Sunset Meditation"
+          "06:30 - Dawn breathing sadhana & chanting",
+          "08:30 - Organic breakfast",
+          "11:00 - Autonomic breath regulation & somatic rest",
+          "17:00 - Evening sunset practice & sound quietude"
         ]
       },
       {
         day: "Day 4",
-        title: "Closing & Carrying the Resonance",
+        title: "Stepping Forward with a Steady Practice",
         schedule: [
-          "06:30 - Morning Synthesis Practice",
-          "09:00 - Celebration Brunch & Departure"
+          "07:00 - Morning synthesis pranayama",
+          "09:00 - Brunch & departure"
         ]
       }
     ],
     instructor: {
-      name: "Still Mountain Sound & Breath Masters",
-      role: "Senior Facilitators",
-      bio: "Lifelong students of sacred acoustic vibrations and yogic breath science.",
+      name: "Still Mountain Resident Faculty",
+      role: "Senior Breathwork Instructors",
+      bio: "Guiding restorative pranayama and mind-body wellness programs in the Southern Sierra Nevada.",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80"
     }
   },
   {
-    id: "retreat-3",
-    slug: "yoga-nidra-and-vital-rest",
-    title: "Yoga Nidra & Vital Rest Sanctuary",
-    tagline: "Conscious Deep Sleep, Nervous System Restoration & Cellular Healing",
+    id: "smwr-172",
+    slug: "art-of-breathwork-for-wellness-and-stress-reduction",
+    title: "Burnout Recovery & Nervous System Reset Retreat",
+    tagline: "A 4-Day Breathwork Retreat in California Hot Springs",
     category: "restorative",
+    categoryLabel: "Breathwork",
+    externalUrl: "https://smwr.org/retreats/art-of-breathwork-for-wellness-and-stress-reduction/",
     description:
-      "A retreat dedicated to resetting burned-out nervous systems. Dive deep into psychic sleep (Yoga Nidra), restorative breathing, and neuro-acoustic frequencies to restore deep vitality.",
-    dates: "December 04 – 07, 2026",
-    location: "Meadow Cottages, Still Mountain",
+      "A deep dive into the universe of your breath and its capacity to reset autonomic stress patterns, quiet mental fatigue, and rebuild calm daily resilience.",
+    dates: "March 25 - March 28, 2027",
+    upcomingDates: ["March 25 - March 28, 2027", "May 13 - May 16, 2027", "July 2 - 5 July, 2027"],
+    location: "California Hot Springs, CA",
     duration: "4 Days / 3 Nights",
     spotsRemaining: 8,
-    price: "INR 22,500",
-    featuredImage: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1600&q=80",
+    price: "From $950 – $2,100",
+    featuredImage: "https://smwr.org/wp-content/uploads/2026/07/small-statues-1024x728.jpg",
     highlights: [
-      "4 multi-layered Yoga Nidra sessions per day",
-      "Gentle balancing pranayama (Chandra Bhedana & Sheetali)",
-      "Zero schedule pressure — gentle restorative pace",
-      "Personalized audio practices saved into your PWA"
+      "Restorative daily breathwork for burnout & sleep recovery",
+      "Guided Yoga Nidra and deep somatic nervous system rest",
+      "Quiet walks across Sierra Nevada mountain trails",
+      "Personalized daily home breathing routine"
     ],
     itinerary: [
       {
         day: "Day 1",
-        title: "Unwinding & Settling In",
+        title: "Arrival & Nervous System Downshift",
         schedule: [
-          "15:00 - Cottage arrival & warm herbal bath prep",
-          "17:30 - Opening Relaxation Session & Evening Nidra"
+          "15:00 - Cabin arrival & herbal tea",
+          "17:30 - Opening restorative breathwork & evening rest"
         ]
       },
       {
         day: "Day 2 - 3",
-        title: "Deep Restoration",
+        title: "Deep Rest & Conscious Breath",
         schedule: [
-          "07:00 - Gentle Morning Awakening & Breath Flow",
-          "10:30 - Midday Sankalpa & Yoga Nidra",
-          "16:30 - Nervous System Rejuvenation & Sound Bath",
-          "20:30 - Sleep Wave Guided Session"
+          "07:00 - Morning Anulom Vilom & gentle awakening",
+          "10:30 - Stress physiology & breath awareness session",
+          "16:30 - Guided Yoga Nidra & quiet reflection"
         ]
       },
       {
         day: "Day 4",
-        title: "Re-entry & Living Rest",
+        title: "Integration & Departure",
         schedule: [
-          "07:30 - Morning Vital Breath",
-          "09:30 - Nourishing Breakfast & Departure"
+          "07:30 - Morning closing practice",
+          "09:30 - Nourishing breakfast & departure"
         ]
       }
     ],
     instructor: {
-      name: "Still Mountain Rest Faculty",
-      role: "Yoga Nidra & Somatics Instructors",
-      bio: "Specialists in yogic sleep therapy, trauma-informed breathwork, and deep restorative practices.",
+      name: "Still Mountain Resident Faculty",
+      role: "Breathwork & Somatics Instructors",
+      bio: "Specialists in pranayama-assisted stress recovery, yoga nidra, and trauma-informed rest.",
       avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
     }
   }

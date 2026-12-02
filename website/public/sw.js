@@ -29,6 +29,10 @@ const PRECACHE_SHELL = [
   '/icon-512.png',
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
+  '/audio/bell/Bell1.mp3',
+  '/audio/bell/Gong.mp3',
+  '/audio/bell/Gong2.mp3',
+  '/audio/bell/Boxing Bell.mp3',
 ];
 
 // Install: Pre-cache critical application shell only
@@ -131,15 +135,57 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Audio requests (/audio/...): Cache-First with complete 200 OK validation
+  // 3. Audio requests (/audio/...): Cache-First with complete 200 OK validation & Range slicing
   if (
     url.pathname.startsWith('/audio/') ||
     url.pathname.endsWith('.mp3') ||
     url.pathname.endsWith('.mpeg')
   ) {
     event.respondWith(
-      caches.match(request).then((cachedAudio) => {
-        if (cachedAudio) return cachedAudio;
+      caches.match(request.url).then(async (cachedAudio) => {
+        const rangeHeader = request.headers.get('range');
+
+        if (cachedAudio) {
+          if (!rangeHeader) {
+            return cachedAudio;
+          }
+
+          try {
+            const fullBlob = await cachedAudio.blob();
+            const totalSize = fullBlob.size;
+            const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+
+            if (match && totalSize > 0) {
+              const start = match[1] ? parseInt(match[1], 10) : 0;
+              const end = match[2] ? Math.min(parseInt(match[2], 10), totalSize - 1) : totalSize - 1;
+
+              if (start >= 0 && start <= end && start < totalSize) {
+                const contentType = cachedAudio.headers.get('Content-Type') || 'audio/mpeg';
+                const sliced = fullBlob.slice(start, end + 1, contentType);
+                return new Response(sliced, {
+                  status: 206,
+                  statusText: 'Partial Content',
+                  headers: {
+                    'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+                    'Accept-Ranges': 'bytes',
+                    'Content-Length': String(sliced.size),
+                    'Content-Type': contentType,
+                  },
+                });
+              }
+
+              return new Response(null, {
+                status: 416,
+                statusText: 'Range Not Satisfiable',
+                headers: { 'Content-Range': `bytes */${totalSize}` },
+              });
+            }
+          } catch {
+            // Fall through to full cached response
+          }
+
+          return cachedAudio;
+        }
 
         return fetch(request).then((networkAudio) => {
           // ONLY cache complete 200 OK responses. Never cache partial 206 streams or error codes.

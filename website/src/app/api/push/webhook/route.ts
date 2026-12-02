@@ -1,23 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { redis, qstashReceiver, webpush, isVapidConfigured, isUpstashConfigured, isQStashConfigured } from '@/lib/push/config';
+import {
+  isValidDeviceId,
+  isValidPushEndpointUrl,
+  sanitizeRelativeAppUrl,
+  sanitizeTextInput,
+} from '@/lib/security/apiGuard';
 import type { StoredSubscription, WebhookPushPayload } from '@/types/push';
 
 export const dynamic = 'force-dynamic';
 
+const MAX_WEBHOOK_BYTES = 16 * 1024;
+
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
+    if (rawBody.length > MAX_WEBHOOK_BYTES) {
+      return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    }
 
-    // 1. Signature Verification with QStash when in production
-    if (isQStashConfigured && process.env.QSTASH_CURRENT_SIGNING_KEY) {
+    // 1. Fail-closed QStash signature verification in live deployments
+    const hasSigningKey = Boolean(process.env.QSTASH_CURRENT_SIGNING_KEY);
+    if (isQStashConfigured || isUpstashConfigured) {
+      if (!hasSigningKey) {
+        console.error('[Push Webhook] Missing QSTASH_CURRENT_SIGNING_KEY while live push store is active.');
+        return NextResponse.json({ error: 'Webhook verification misconfigured' }, { status: 500 });
+      }
+
       const signature = req.headers.get('upstash-signature') || '';
       const isValid = await qstashReceiver.verify({
         signature,
         body: rawBody,
-      });
+      }).catch(() => false);
 
       if (!isValid) {
-        console.warn('[Push Webhook] ⚠️ Invalid QStash signature. Dropping request.');
+        console.warn('[Push Webhook] Invalid QStash signature. Dropping request.');
         return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
       }
     }
@@ -29,9 +46,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Malformed JSON payload' }, { status: 400 });
     }
 
-    const { deviceId, title, body, url } = payload;
-    if (!deviceId) {
-      return NextResponse.json({ error: 'Missing deviceId in webhook payload' }, { status: 400 });
+    const { deviceId, title, body, url } = payload || {};
+    if (!isValidDeviceId(deviceId)) {
+      return NextResponse.json({ error: 'Missing or invalid deviceId in webhook payload' }, { status: 400 });
     }
 
     // 2. Fetch active push subscription from Redis
@@ -39,29 +56,40 @@ export async function POST(req: NextRequest) {
     const storedSub = await redis.get<StoredSubscription>(subKey);
 
     if (!storedSub || !storedSub.subscription) {
-      console.warn(`[Push Webhook] ⚠️ No active subscription found for device ${deviceId}. Dropping push.`);
       return NextResponse.json({ status: 'DROPPED_NO_SUBSCRIPTION' }, { status: 200 });
     }
 
+    // Validate stored subscription endpoint against SSRF before dispatching
+    if (!isValidPushEndpointUrl(storedSub.subscription.endpoint)) {
+      console.warn(`[Push Webhook] Unsafe subscription endpoint for device ${deviceId}; removing.`);
+      await redis.del(subKey);
+      return NextResponse.json({ status: 'DROPPED_UNSAFE_ENDPOINT' }, { status: 200 });
+    }
+
     // 3. Format Web Push Notification Payload
+    const safeTitle = sanitizeTextInput(title, 'Pranayama Sadhana Reminder', 100);
+    const safeBody = sanitizeTextInput(
+      body,
+      'Time for your daily breathing practice. Find a calm space.',
+      240
+    );
+    const safeUrl = sanitizeRelativeAppUrl(url, '/practice');
+
     const notificationData = {
-      title: title || '🧘 Pranayama Sadhana Reminder',
-      body: body || 'Time for your daily breathing practice. Find a calm space.',
+      title: safeTitle,
+      body: safeBody,
       icon: '/icon-192.png',
       badge: '/favicon-32.png',
       tag: 'daily-reminder',
       renotify: true,
       data: {
-        url: url || '/practice',
+        url: safeUrl,
         timestamp: Date.now(),
       },
     };
 
-    // 4. Dispatch Push Notification (Live when configured, Mock simulation when keys absent)
+    // 4. Dispatch Push Notification
     if (!isVapidConfigured) {
-      console.log(
-        `[Push Webhook] 📢 [MOCK MODE] Push simulated for device ${deviceId}: "${notificationData.title}"`
-      );
       return NextResponse.json({
         success: true,
         mode: 'MOCK_MODE',
@@ -75,10 +103,6 @@ export async function POST(req: NextRequest) {
         JSON.stringify(notificationData)
       );
 
-      console.log(
-        `[Push Webhook] ✅ ${isUpstashConfigured ? '[LIVE]' : '[MOCK]'} Push delivered to device ${deviceId}: "${notificationData.title}"`
-      );
-
       return NextResponse.json({
         success: true,
         mode: isUpstashConfigured ? 'LIVE' : 'MOCK_LOCAL',
@@ -86,22 +110,20 @@ export async function POST(req: NextRequest) {
       });
     } catch (pushErr: unknown) {
       const err = pushErr as { statusCode?: number; message?: string };
-      console.warn(`[Push Webhook] Web push error for device ${deviceId}:`, err.message);
+      console.warn(`[Push Webhook] Web push delivery error for device ${deviceId}:`, err.message);
 
-      // Clean up dead/unsubscribed endpoints (HTTP 404 or 410 Gone)
       if (err.statusCode === 404 || err.statusCode === 410) {
-        console.log(`[Push Webhook] Subscription expired (HTTP ${err.statusCode}). Removing sub:${deviceId}`);
         await redis.del(subKey);
       }
 
       return NextResponse.json(
-        { error: 'Failed to deliver push notification', statusCode: err.statusCode },
+        { error: 'Failed to deliver push notification' },
         { status: 500 }
       );
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     console.error('[Push Webhook] Uncaught error:', message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

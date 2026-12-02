@@ -35,7 +35,7 @@ export function AppHomeScreen({
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#FAF7F2] border border-[#D6C6A5] flex items-center justify-center p-1.5 shadow-2xs">
               <Image
                 src="/images/still-mountain-logo.png"
-                alt="Still Mountain mark"
+                alt="Pranayama Times mark"
                 width={26}
                 height={26}
                 className="object-contain"
@@ -73,7 +73,7 @@ export function AppHomeScreen({
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-[#82947A]">
-                    Still Mountain Wellness Retreat
+                    Pranayama Times
                   </span>
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#B97755]"></span>
                   <span className="text-[11px] sm:text-xs font-medium text-[#355245]/80">
@@ -103,7 +103,7 @@ export function AppHomeScreen({
             {/* Card A: Pranayama */}
             <button
               onClick={() => onSelectCategory('pranayama')}
-              className="group text-left bg-gradient-to-br from-[#FAF7F2] via-[#F6F2E9] to-[#EBE4D5]/60 hover:from-[#FAF7F2] hover:to-[#EDE5D4] border border-[#D6C6A5] hover:border-[#B97755]/60 rounded-3xl p-6 sm:p-8 transition-all duration-300 shadow-xs hover:shadow-md active:scale-[0.99] flex flex-col justify-between relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263F35]"
+              className="group text-left bg-gradient-to-br from-[#FAF7F2] via-[#F6F2E9] to-[#EBE4D5]/60 hover:from-[#FAF7F2] hover:to-[#EDE5D4] border border-[#D6C6A5] hover:border-[#B97755]/60 rounded-3xl p-5 sm:p-8 transition-all duration-300 shadow-xs hover:shadow-md active:scale-[0.99] flex flex-col justify-between relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263F35]"
             >
               {/* Ambient Background Aura */}
               <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#B97755]/10 via-[#CB8D6E]/5 to-transparent rounded-full blur-2xl pointer-events-none group-hover:scale-110 transition-transform duration-700"></div>
@@ -144,7 +144,7 @@ export function AppHomeScreen({
             {/* Card B: Yoga Nidra */}
             <button
               onClick={() => onSelectCategory('yoga-nidra')}
-              className="group text-left bg-gradient-to-br from-[#FAF7F2] via-[#F4F6F3] to-[#E5ECE4]/60 hover:from-[#FAF7F2] hover:to-[#E5EBE3] border border-[#D6C6A5] hover:border-[#82947A]/70 rounded-3xl p-6 sm:p-8 transition-all duration-300 shadow-xs hover:shadow-md active:scale-[0.99] flex flex-col justify-between relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263F35]"
+              className="group text-left bg-gradient-to-br from-[#FAF7F2] via-[#F4F6F3] to-[#E5ECE4]/60 hover:from-[#FAF7F2] hover:to-[#E5EBE3] border border-[#D6C6A5] hover:border-[#82947A]/70 rounded-3xl p-5 sm:p-8 transition-all duration-300 shadow-xs hover:shadow-md active:scale-[0.99] flex flex-col justify-between relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#263F35]"
             >
               {/* Ambient Background Aura */}
               <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-[#82947A]/15 via-[#A5B59E]/5 to-transparent rounded-full blur-2xl pointer-events-none group-hover:scale-110 transition-transform duration-700"></div>
@@ -187,32 +187,31 @@ export function AppHomeScreen({
 
       {/* 3. Fixed Bottom Action & Utility Bar (Anchored at Bottom with Safe Area) */}
       <footer className="app-anchor-bar pb-safe w-full bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#D6C6A5]/40 shadow-2xs">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-2">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onOpenHistory}
-              className="inline-flex items-center gap-2 py-2 px-3.5 rounded-xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5]/40 border border-[#D6C6A5]/70 text-xs font-semibold text-[#263F35] transition-all shadow-2xs"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 py-2 px-3 sm:px-3.5 rounded-xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5]/40 border border-[#D6C6A5]/70 text-xs font-semibold text-[#263F35] transition-all shadow-2xs"
             >
-              <History className="w-3.5 h-3.5 text-[#82947A]" />
-              <span>Practice Journal</span>
+              <History className="w-3.5 h-3.5 text-[#82947A] shrink-0" />
+              <span className="truncate">Practice Journal</span>
             </button>
 
             <button
               onClick={onOpenCreateRoutine}
-              className="inline-flex items-center gap-2 py-2 px-3.5 rounded-xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5]/40 border border-[#D6C6A5]/70 text-xs font-semibold text-[#263F35] transition-all shadow-2xs"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 py-2 px-3 sm:px-3.5 rounded-xl bg-[#FAF7F2] hover:bg-[#E2E8DF] active:bg-[#D6C6A5]/40 border border-[#D6C6A5]/70 text-xs font-semibold text-[#263F35] transition-all shadow-2xs"
             >
-              <Plus className="w-3.5 h-3.5 text-[#82947A]" />
-              <span>Create Custom Routine</span>
+              <Plus className="w-3.5 h-3.5 text-[#82947A] shrink-0" />
+              <span className="truncate">Create Custom Routine</span>
             </button>
           </div>
 
           {/* Brand Attribution */}
-          <div className="flex items-center gap-1.5 text-[11px] text-[#82947A]">
-            <span>Powered by</span>
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#82947A] shrink-0">
             <span className="font-semibold text-[#263F35] uppercase tracking-wider">
-              Still Mountain
+              Pranayama Times
             </span>
-            <span>Wellness Retreat</span>
+            <span>&bull; Dedicated Sadhana Instrument</span>
           </div>
         </div>
       </footer>
