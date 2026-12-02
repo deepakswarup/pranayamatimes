@@ -641,15 +641,15 @@ export function ActivePracticeScreen({
         </div>
 
         {/* Central Atmospheric Breathing Ring */}
-        <div className="relative w-52 h-52 sm:w-72 sm:h-72 md:w-80 md:h-80 flex items-center justify-center my-1 sm:my-2 select-none">
+        <div className="relative w-48 h-48 sm:w-72 sm:h-72 md:w-80 md:h-80 flex items-center justify-center my-1 sm:my-2 select-none">
           {/* Outer Atmospheric Aura */}
           <div className={`absolute w-full h-full rounded-full transition-all duration-1000 ${auraClasses}`}></div>
 
           {/* Middle Harmonic Halo */}
-          <div className={`absolute w-44 h-44 sm:w-60 sm:h-60 md:w-68 md:h-68 rounded-full border transition-all duration-700 ${haloClasses}`}></div>
+          <div className={`absolute w-40 h-40 sm:w-60 sm:h-60 md:w-68 md:h-68 rounded-full border transition-all duration-700 ${haloClasses}`}></div>
 
           {/* Core Visualizer Dial */}
-          <div className="relative w-38 h-38 sm:w-52 sm:h-52 md:w-60 md:h-60 rounded-full bg-[#FAF7F2] border-2 border-[#D6C6A5] flex flex-col items-center justify-center shadow-md p-3 sm:p-6">
+          <div className="relative w-36 h-36 sm:w-52 sm:h-52 md:w-60 md:h-60 rounded-full bg-[#FAF7F2] border-2 border-[#D6C6A5] flex flex-col items-center justify-center shadow-md p-3 sm:p-6">
             {sessionCompleted ? (
               <div className="text-center space-y-1.5 sm:space-y-2">
                 <CheckCircle2 className="w-8 h-8 sm:w-12 sm:h-12 text-[#82947A] mx-auto" />
@@ -683,9 +683,9 @@ export function ActivePracticeScreen({
         )}
       </main>
 
-      {/* 3. Fixed Bottom Action Bar (Anchored at Bottom with Safe Area) */}
-      <footer className="app-anchor-bar pb-safe w-full bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#D6C6A5]/40 shadow-2xs">
-        <div className="max-w-4xl mx-auto px-4 sm:px-8 py-3.5 sm:py-5">
+      {/* 3. Fixed Bottom Action Bar (Lifted cleanly above mobile/Android navigation bars) */}
+      <footer className="app-anchor-bar pb-safe-controls w-full bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#D6C6A5]/40 shadow-2xs">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-3.5 pb-4 sm:py-5">
           {sessionCompleted ? (
             <button
               onClick={() => {

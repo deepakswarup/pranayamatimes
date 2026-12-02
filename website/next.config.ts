@@ -26,10 +26,10 @@ const nextConfig: NextConfig = {
       "default-src 'self'",
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://smwr.org https://images.unsplash.com https://pranayamatimes.org",
+      "img-src 'self' data: blob: https://smwr.org https://*.smwr.org https://images.unsplash.com https://plus.unsplash.com https://pranayamatimes.org https://secure.gravatar.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "media-src 'self' blob: https:",
-      "connect-src 'self' https://smwr.org https://pranayamatimes.org https://*.upstash.io",
+      "connect-src 'self' https://smwr.org https://images.unsplash.com https://pranayamatimes.org https://*.upstash.io",
       "worker-src 'self'",
       "manifest-src 'self'",
       "frame-ancestors 'none'",
@@ -89,6 +89,10 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "smwr.org",
+      },
+      {
+        protocol: "https",
+        hostname: "secure.gravatar.com",
       },
     ],
   },

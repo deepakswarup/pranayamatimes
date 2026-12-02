@@ -84,8 +84,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Exclude API requests, webhook endpoints, and browser extensions
-  if (url.pathname.startsWith('/api/') || !url.protocol.startsWith('http')) {
+  // Exclude API requests, webhook endpoints, browser extensions, and cross-origin URLs
+  // (External CDNs like Unsplash, smwr.org images, and Gravatar are fetched natively by the browser)
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    !url.protocol.startsWith('http')
+  ) {
     return;
   }
 
@@ -243,6 +248,8 @@ self.addEventListener('fetch', (event) => {
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, assetClone));
           }
           return networkAsset;
+        }).catch(() => {
+          return cachedAsset || new Response(null, { status: 404 });
         });
       })
     );

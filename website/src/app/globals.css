@@ -80,6 +80,17 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Mobile-safe bottom bar clearance for Android navigation bars & gesture pills */
+.pb-safe-controls {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 639px) {
+  .pb-safe-controls {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 2.75rem);
+  }
+}
+
 .pl-safe {
   padding-left: env(safe-area-inset-left, 0px);
 }
