@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Journal & Essays — Breath Science & Stillness | Pranayama Times",
   description:
     "Essays and research on classical pranayama, the neurobiology of slow exhalations, autonomic regulation, and contemplative stillness.",
+  alternates: {
+    canonical: "/journal",
+  },
 };
 
 export default async function JournalPage() {

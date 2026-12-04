@@ -6,6 +6,9 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 export const metadata: Metadata = {
   title: "Terms of Practice — Pranayama Times",
   description: "Terms of practice and educational disclaimer for Pranayama Times platform.",
+  alternates: {
+    canonical: "/terms",
+  },
 };
 
 export default function TermsPage() {

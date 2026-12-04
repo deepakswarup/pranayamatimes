@@ -27,6 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${article.title} — Pranayama Times Journal`,
     description: article.excerpt,
+    alternates: {
+      canonical: `/journal/${article.slug}`,
+    },
     openGraph: {
       title: article.title,
       description: article.excerpt,

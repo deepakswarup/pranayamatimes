@@ -6,6 +6,9 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 export const metadata: Metadata = {
   title: "Privacy Policy — Pranayama Times",
   description: "Privacy policy for Pranayama Times platform and breathing timer application.",
+  alternates: {
+    canonical: "/privacy",
+  },
 };
 
 export default function PrivacyPage() {

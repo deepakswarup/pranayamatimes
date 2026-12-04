@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Events & Community Broadcasts — Pranayama Times",
   description:
     "Join Pranayama Times for live breathwork workshops, guided pranayama circles, and seasonal practice immersions.",
+  alternates: {
+    canonical: "/events",
+  },
 };
 
 export default async function EventsPage() {

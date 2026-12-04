@@ -8,6 +8,8 @@ import { PwaManager } from "@/components/PwaManager";
 import { PwaManifestLink } from "@/components/pwa/PwaManifestLink";
 import { InstallProvider } from "@/components/pwa/InstallContext";
 import { InstallOnboardingModal } from "@/components/pwa/InstallOnboardingModal";
+import { buildRootStructuredData } from "@/lib/seo/structuredData";
+import { WebMcpProvider } from "@/components/agent/WebMcpProvider";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -54,6 +56,9 @@ export const metadata: Metadata = {
   authors: [{ name: "Pranayama Times", url: siteConfig.url }],
   creator: "Pranayama Times",
   metadataBase: new URL(siteConfig.url),
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -85,20 +90,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: siteConfig.name,
-    alternateName: "Pranayama Times Breathwork Platform",
-    url: siteConfig.url,
-    description: siteConfig.description,
-    publisher: {
-      "@type": "Organization",
-      name: "Pranayama Times",
-      url: siteConfig.url,
-      logo: `${siteConfig.url}/images/still-mountain-logo.png`,
-    },
-  };
+  const jsonLd = buildRootStructuredData();
 
   return (
     <html lang="en" className={`${inter.variable} ${cormorant.variable} h-full antialiased scroll-smooth`}>
@@ -117,6 +109,7 @@ export default function RootLayout({
           <Footer />
           <PwaManager />
           <InstallOnboardingModal />
+          <WebMcpProvider />
         </InstallProvider>
       </body>
     </html>

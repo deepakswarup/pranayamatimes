@@ -26,6 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${retreat.title} — Pranayama Times Immersions`,
     description: retreat.tagline,
+    alternates: {
+      canonical: `/retreats/${retreat.slug}`,
+    },
     openGraph: {
       title: retreat.title,
       description: retreat.tagline,

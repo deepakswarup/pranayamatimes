@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: 'Pranayama Timer — Dedicated Breathing & Yoga Nidra Application',
   description:
     'Distraction-free classical pranayama breathing timer and guided yoga nidra audio.',
+  alternates: {
+    canonical: '/practice',
+  },
   robots: {
     index: false,
     follow: false,

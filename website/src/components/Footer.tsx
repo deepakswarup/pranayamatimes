@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useDisplayMode } from "@/lib/hooks/useDisplayMode";
+import { siteConfig } from "@/config/site";
 
 export const Footer: React.FC = () => {
   const pathname = usePathname();
@@ -38,6 +39,19 @@ export const Footer: React.FC = () => {
             <p className="text-[#A5B59E] text-sm leading-relaxed max-w-md">
               A dedicated digital publication and timer platform for classical conscious breathing, nervous system regulation, and mindful quietude.
             </p>
+
+            <address className="not-italic text-xs text-[#A5B59E] space-y-1 pt-1">
+              <div>
+                <span>Email: </span>
+                <a
+                  href={`mailto:${siteConfig.contact.email}`}
+                  className="text-[#D6C6A5] hover:text-[#FAF7F2] underline underline-offset-2 transition-colors"
+                >
+                  {siteConfig.contact.email}
+                </a>
+              </div>
+              <div>{siteConfig.contact.hours}</div>
+            </address>
           </div>
 
           {/* Column 2: Platform Navigation (lg:col-span-3) */}

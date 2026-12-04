@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Residential Immersions & Sanctuaries — Pranayama Times",
   description:
     "Explore noble silence, classical pranayama intensives, and breathwork sanctuaries.",
+  alternates: {
+    canonical: "/retreats",
+  },
 };
 
 export default async function RetreatsPage() {

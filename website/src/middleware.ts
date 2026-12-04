@@ -1,6 +1,37 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+const AGENT_LINK_HEADER = [
+  '</llms.txt>; rel="service-doc"; type="text/plain"',
+  '</llms.txt>; rel="alternate"; type="text/plain"',
+  '</>; rel="alternate"; type="text/markdown"',
+  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '</.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"',
+].join(', ');
+
+const STATIC_OR_MACHINE_PATHS = [
+  '/api/',
+  '/.well-known/',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/llms.txt',
+  '/manifest.webmanifest',
+  '/manifest.json',
+  '/sw.js',
+];
+
+function wantsMarkdownResponse(acceptHeader: string): boolean {
+  const accept = acceptHeader.toLowerCase();
+  if (!accept) return false;
+  const mdIdx = Math.min(
+    accept.includes('text/markdown') ? accept.indexOf('text/markdown') : Infinity,
+    accept.includes('text/x-markdown') ? accept.indexOf('text/x-markdown') : Infinity
+  );
+  if (!Number.isFinite(mdIdx)) return false;
+  const htmlIdx = accept.includes('text/html') ? accept.indexOf('text/html') : Infinity;
+  return mdIdx < htmlIdx;
+}
+
 export function middleware(req: NextRequest) {
   const url = req.nextUrl;
   const host = (req.headers.get('host') || '').toLowerCase();
@@ -47,7 +78,32 @@ export function middleware(req: NextRequest) {
   }
 
   // 2. MAIN WEBSITE ROUTING (https://pranayamatimes.org)
+  const isMachineOrAssetPath = STATIC_OR_MACHINE_PATHS.some((p) =>
+    url.pathname.startsWith(p)
+  );
+
+  if (
+    !isMachineOrAssetPath &&
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    wantsMarkdownResponse(req.headers.get('accept') || '')
+  ) {
+    const mdUrl = new URL('/api/markdown', req.url);
+    mdUrl.searchParams.set('path', url.pathname);
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set('x-markdown-path', url.pathname);
+    const mdResponse = NextResponse.rewrite(mdUrl, {
+      request: { headers: requestHeaders },
+    });
+    mdResponse.headers.set('Link', AGENT_LINK_HEADER);
+    mdResponse.headers.set('Vary', 'Accept');
+    return mdResponse;
+  }
+
   const response = NextResponse.next();
+  if (!isMachineOrAssetPath) {
+    response.headers.set('Link', AGENT_LINK_HEADER);
+    response.headers.set('Vary', 'Accept');
+  }
   const isHttps = req.headers.get('x-forwarded-proto') === 'https' || url.protocol === 'https:';
   if (!isDev && isHttps && !host.startsWith('localhost') && !host.startsWith('127.0.0.1')) {
     response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');

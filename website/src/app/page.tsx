@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { getPosts } from "@/lib/wordpress/posts";
@@ -16,6 +17,12 @@ import {
 } from "lucide-react";
 
 export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default async function HomePage() {
   const [featuredArticles, ongoingRetreats] = await Promise.all([
@@ -75,7 +82,7 @@ export default async function HomePage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-[#263F35] shrink-0" />
-                <span>No Account Required</span>
+                <span>Free &amp; Open — No Account Required</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Wind className="w-4 h-4 text-[#263F35] shrink-0" />

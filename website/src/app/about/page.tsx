@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "About Pranayama Times | Conscious Breathing & Lineage",
   description:
     "Learn about the mission, philosophy, and dedication of Pranayama Times to accessible, classical conscious breathing.",
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 export default function AboutPage() {
